@@ -22,7 +22,7 @@ return new class extends Migration {
                 'notulis'
             ])->index();
 
-            $table->foreignId('unit_kerja_id')->nullable()->constrained('unit_kerjas')->nullOnDelete();
+            $table->foreignId('alat_kelengkapan_dewan_id')->nullable()->constrained('alat_kelengkapan_dewans')->nullOnDelete();
 
             // keamanan dan status
             $table->string('password');

@@ -6,11 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class UnitKerja extends Model
+class AlatKelengkapanDewan extends Model
 {
     use HasFactory;
 
-    protected $table = 'unit_kerjas';
+    protected $table = 'alat_kelengkapan_dewans';
     protected $guarded = ['id']; // Mengizinkan mass assignment
 
     /**
@@ -18,16 +18,21 @@ class UnitKerja extends Model
      */
     public function users(): HasMany
     {
-        return $this->hasMany(User::class, 'unit_kerja_id');
+        return $this->hasMany(User::class, 'alat_kelengkapan_dewan_id');
+    }
+
+    public function mitraEksternal()
+    {
+        return $this->belongsTo(AlatKelengkapanDewan::class, "alat_kelengkapan_dewan_id", );
     }
 
     /**
      * Mendapatkan semua Peserta (Anggota Dewan) yang 
      * tergabung di Unit Kerja ini.
      */
-    public function peserta(): HasMany
+    public function anggotaDewan(): HasMany
     {
-        return $this->hasMany(Peserta::class, 'unit_kerja_id');
+        return $this->hasMany(AnggotaDewan::class, 'alat_kelengkapan_dewan_id');
     }
 
     /**

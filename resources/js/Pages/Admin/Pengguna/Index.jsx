@@ -14,7 +14,7 @@ import {
 import ModalTambahUser from './Partials/ModalTambahUser';
 import ModalEditUser from './Partials/ModalEditUser';
 import ModalHapusUser from './Partials/ModalHapusUser';
-import { FaUser } from 'react-icons/fa6';
+import { FaInbox, FaUser } from 'react-icons/fa6';
 
 const RoleBadge = ({ role }) => {
     const colors = {
@@ -31,11 +31,12 @@ const StatusBadge = ({ isActive }) => {
     );
 };
 
-export default function Index({ auth, users, unitKerjas }) {
+export default function Index({ auth, users, alatKelengkapanDewans }) {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [selectedUser, setSelectedUser] = useState(null);
+
 
     const openEditModal = (user) => {
         setSelectedUser(user);
@@ -78,7 +79,7 @@ export default function Index({ auth, users, unitKerjas }) {
                             <TableHeadRow>
                                 <TableHeadCell>Pengguna</TableHeadCell>
                                 <TableHeadCell>NIP</TableHeadCell>
-                                <TableHeadCell>Unit Kerja</TableHeadCell>
+                                <TableHeadCell>AKD</TableHeadCell>
                                 <TableHeadCell>Role</TableHeadCell>
                                 <TableHeadCell>Status</TableHeadCell>
                                 <TableHeadCell>Aksi</TableHeadCell>
@@ -99,7 +100,7 @@ export default function Index({ auth, users, unitKerjas }) {
                                         </div>
                                     </TableBodyCell>
                                     <TableBodyCell>{user.nip}</TableBodyCell>
-                                    <TableBodyCell>{user.unit_kerja?.nama || '-'}</TableBodyCell>
+                                    <TableBodyCell>{user.alat_kelengkapan_dewan?.nama || '-'}</TableBodyCell>
                                     <TableBodyCell><RoleBadge role={user.role} /></TableBodyCell>
                                     <TableBodyCell><StatusBadge isActive={user.is_active} /></TableBodyCell>
                                     <TableBodyCell>
@@ -125,7 +126,11 @@ export default function Index({ auth, users, unitKerjas }) {
                             {users.data.length === 0 && (
                                 <TableBodyRow>
                                     <TableBodyCell colSpan="6" className="py-10 text-center text-gray-500">
-                                        Data Pengguna Tidak Ditemukan
+                                        <div className="flex flex-col items-center justify-center">
+                                            <FaInbox className="w-12 h-12 text-gray-400 mb-3" />
+                                            <span className="font-semibold text-gray-700">Data Pengguna Tidak Ditemukan</span>
+                                            <span className="text-sm">Silakan tambahkan pengguna baru.</span> 
+                                        </div>
                                     </TableBodyCell>
                                 </TableBodyRow>
                             )}
@@ -145,12 +150,12 @@ export default function Index({ auth, users, unitKerjas }) {
             <ModalTambahUser
                 show={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
-                unitKerjas={unitKerjas}
+                alatKelengkapanDewans={alatKelengkapanDewans}
             />
             <ModalEditUser
                 show={isEditModalOpen}
                 onClose={() => setIsEditModalOpen(false)}
-                unitKerjas={unitKerjas}
+                alatKelengkapanDewans={alatKelengkapanDewans}
                 user={selectedUser}
             />
             <ModalHapusUser

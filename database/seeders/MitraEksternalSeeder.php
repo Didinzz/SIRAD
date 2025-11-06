@@ -2,17 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\Peserta;
+use App\Models\MitraEksternal;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
-class PesertaSeeder extends Seeder
+class MitraEksternalSeeder extends Seeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
-        Peserta::factory(50)->create();
+        MitraEksternal::factory(10)->create();
     }
 }

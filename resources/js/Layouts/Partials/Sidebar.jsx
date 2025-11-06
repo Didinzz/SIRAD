@@ -46,22 +46,22 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
                     <MenuItem href={route('pengguna.index')} active="pengguna.*" iconName="pengguna" isCollapsed={sidebarCollapsed}>
                         Kelola Akun
                     </MenuItem>
-                    <MenuItem href={route('unit-kerja.index')} active="unit-kerja.*" iconName="unit-kerja" isCollapsed={sidebarCollapsed}>
-                        Kelola Unit Kerja
+                    <MenuItem href={route('akd.index')} active="akd.*" iconName="akd" isCollapsed={sidebarCollapsed}>
+                        Kelola AKD
                     </MenuItem>
-                    <MenuItem href='#' active="peserta.*" iconName="peserta" isCollapsed={sidebarCollapsed}>
-                        Peserta
+                    <MenuItem href={route('anggota.index')} active="anggota.*" iconName="anggota-dewan" isCollapsed={sidebarCollapsed}>
+                        Anggota Dewan
+                    </MenuItem>
+                    <MenuItem href={route('mitra.index')} active="mitra.*" iconName="mitra" isCollapsed={sidebarCollapsed}>
+                        Mitra Eksternal
                     </MenuItem>
                 </MenuSection>
 
-                {/* <MenuSection label="Rapat & Agenda" isCollapsed={sidebarCollapsed}>
-                    <MenuItem href={route('rapat.index')} active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
-                        Kelola Jadwal
+                <MenuSection label="Rapat & Agenda" isCollapsed={sidebarCollapsed}>
+                    <MenuItem href="#" active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
+                        Jadwal Rapat
                     </MenuItem>
-                    <MenuItem href={route('daftar.rapat')} active="daftar.rapat" iconName="daftar-rapat" isCollapsed={sidebarCollapsed}>
-                        Daftar Rapat
-                    </MenuItem>
-                </MenuSection> */}
+                </MenuSection>
 
             </nav>
         </aside>

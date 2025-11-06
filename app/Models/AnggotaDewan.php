@@ -6,19 +6,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Peserta extends Model
+class AnggotaDewan extends Model
 {
     use HasFactory;
 
-    protected $table = 'pesertas';
+    protected $table = 'anggota_dewans';
     protected $guarded = ['id']; // Mengizinkan mass assignment
 
     /**
      * Relasi ke Unit Kerja (Fraksi/Komisi) tempat Peserta ini bernaung.
      */
-    public function unitKerja(): BelongsTo
+    public function alatKelengkapanDewan(): BelongsTo
     {
-        return $this->belongsTo(UnitKerja::class, 'unit_kerja_id');
+        return $this->belongsTo(AlatKelengkapanDewan::class, 'alat_kelengkapan_dewan_id');
     }
 
     /**

@@ -11,18 +11,11 @@ import Spinner from '@/Components/Spinner';
 import SelectInput from '@/Components/SelectInput';
 import {  FaUserShield, FaSitemap, FaEyeSlash, FaEye } from 'react-icons/fa';
 import { FaEnvelope, FaIdCard, FaLock, FaPhone, FaUser, FaUserPen, FaXmark } from 'react-icons/fa6';
+import FormSection from '@/Components/FormSection';
 
 // Komponen helper
-const FormSection = ({ number, title }) => (
-    <div className="flex items-center gap-2 mb-3">
-        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-esirad text-esirad-text text-xs font-semibold">
-            {number}
-        </span>
-        <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
-    </div>
-);
 
-export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
+export default function ModalEditUser({ show, onClose, user, alatKelengkapanDewans }) {
     const modalId = 'editUserModal';
     const [passwordVisible, setPasswordVisible] = useState(false);
     const [passwordConfirmationVisible, setPasswordConfirmationVisible] = useState(false);
@@ -34,7 +27,7 @@ export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
         nip: '',
         phone: '',
         role: '',
-        unit_kerja_id: '',
+        alat_kelengkapan_dewan_id: '',
         password: '',
         password_confirmation: '',
         active: false,
@@ -50,7 +43,7 @@ export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
                 nip: user.nip || '',
                 phone: user.phone || '',
                 role: user.role || 'notulis',
-                unit_kerja_id: user.unit_kerja_id || '',
+                alat_kelengkapan_dewan_id: user.alat_kelengkapan_dewan_id || '',
                 active: user.is_active,
                 password: '', // Selalu kosongkan password
                 password_confirmation: '',
@@ -63,7 +56,7 @@ export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
 
     useEffect(() => {
         if (data.role !== 'notulis') {
-            setData('unit_kerja_id', '');
+            setData('alat_kelengkapan_dewan_id', '');
         }
     }, [data.role]);
 
@@ -105,7 +98,7 @@ export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
         if (!data.name || !data.email || !data.nip || !data.phone || !data.role) {
             return false;
         }
-        if (data.role === 'notulis' && !data.unit_kerja_id) {
+        if (data.role === 'notulis' && !data.alat_kelengkapan_dewan_id) {
             return false;
         }
         if (data.password && data.password !== data.password_confirmation) {
@@ -199,21 +192,21 @@ export default function ModalEditUser({ show, onClose, user, unitKerjas }) {
 
                     {data.role === 'notulis' && (
                         <div>
-                            <InputLabel htmlFor={`${modalId}_editUnitKerja`} value="Unit Kerja *" />
+                            <InputLabel htmlFor={`${modalId}_editAlatKelengkapanDewan`} value="AKD *" />
                             <SelectInput
-                                id={`${modalId}_editUnitKerja`}
-                                name="unit_kerja_id"
-                                value={data.unit_kerja_id}
-                                onChange={e => setData('unit_kerja_id', e.target.value)}
+                                id={`${modalId}_editAlatKelengkapanDewan`}
+                                name="alat_kelengkapan_dewan_id"
+                                value={data.alat_kelengkapan_dewan_id}
+                                onChange={e => setData('alat_kelengkapan_dewan_id', e.target.value)}
                                 required={data.role === 'notulis'}
                                 icon={<FaSitemap className="text-gray-400" />}
                             >
-                                <option value="">Pilih unit kerja...</option>
-                                {unitKerjas.map(unit => (
+                                <option value="">Pilih AKD notulis...</option>
+                                {alatKelengkapanDewans.map(unit => (
                                     <option key={unit.id} value={unit.id}>{unit.nama}</option>
                                 ))}
                             </SelectInput>
-                            <InputError message={errors.unit_kerja_id} className="mt-2" />
+                            <InputError message={errors.alat_kelengkapan_dewan_id} className="mt-2" />
                         </div>
                     )}
                 </div>

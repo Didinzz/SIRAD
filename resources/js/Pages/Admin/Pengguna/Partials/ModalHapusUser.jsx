@@ -1,9 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
-import SecondaryButton from '@/Components/SecondaryButton';
+import  ondaryButton from '@/Components/SecondaryButton';
 import Spinner from '@/Components/Spinner';
 import { FaExclamationTriangle } from 'react-icons/fa';
+import SecondaryButton from '@/Components/SecondaryButton';
 
 export default function ModalHapusUser({ show, onClose, user }) {
 
@@ -55,7 +56,7 @@ export default function ModalHapusUser({ show, onClose, user }) {
                         className="justify-center !bg-red-600 hover:!bg-red-700 focus:!ring-red-500/50 text-white"
                         disabled={processing} // Nonaktifkan saat memproses
                     >
-                        {processing ? <Spinner text='Menghapus...' /> : 'Ya, Hapus'}
+                        {processing ? <Spinner text='menghapus...' /> : 'Ya, Hapus'}
                     </PrimaryButton>
                 </div>
             </form>

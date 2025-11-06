@@ -11,18 +11,11 @@ import Spinner from '@/Components/Spinner';
 import SelectInput from '@/Components/SelectInput'; // Komponen baru
 import { FaUserPlus, FaUserShield, FaSitemap, FaEyeSlash, FaEye } from 'react-icons/fa';
 import { FaEnvelope, FaIdCard, FaLock, FaPhone, FaUser, FaXmark } from 'react-icons/fa6';
+import FormSection from '@/Components/FormSection';
 
 // Komponen helper kecil untuk header section
-const FormSection = ({ number, title }) => (
-    <div className="flex items-center gap-2 mb-3">
-        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-esirad text-esirad-text text-xs font-semibold">
-            {number}
-        </span>
-        <h4 className="text-sm font-semibold text-gray-900">{title}</h4>
-    </div>
-);
 
-export default function ModalTambahUser({ show, onClose, unitKerjas }) {
+export default function ModalTambahUser({ show, onClose, alatKelengkapanDewans }) {
     const [passwordVisible, setPasswordVisible] = useState(false);
     const [passwordConfirmationVisible, setPasswordConfirmationVisible] = useState(false);
     const [passwordConfirmationError, setPasswordConfirmationError] = useState('');
@@ -33,7 +26,7 @@ export default function ModalTambahUser({ show, onClose, unitKerjas }) {
         nip: '',
         phone: '',
         role: 'notulis', // Default ke notulis
-        unit_kerja_id: '',
+        alat_kelengkapan_dewan_id: '',
         password: '',
         password_confirmation: '',
         active: true,
@@ -41,7 +34,7 @@ export default function ModalTambahUser({ show, onClose, unitKerjas }) {
 
     useEffect(() => {
         if (data.role !== 'notulis') {
-            setData('unit_kerja_id', '');
+            setData('alat_kelengkapan_dewan_id', '');
         }
     }, [data.role]);
 
@@ -81,7 +74,7 @@ export default function ModalTambahUser({ show, onClose, unitKerjas }) {
             return false;
         }
 
-        if (data.role === 'notulis' && !data.unit_kerja_id) {
+        if (data.role === 'notulis' && !data.alat_kelengkapan_dewan_id) {
             return false;
         }
 
@@ -134,7 +127,7 @@ export default function ModalTambahUser({ show, onClose, unitKerjas }) {
                         <InputError message={errors.email} className="mt-2" />
                     </div>
                 </div>
-                
+
                 <div className="my-6 border-t border-[#E5E7EB]"></div>
 
                 {/* Section 2: Identitas */}
@@ -177,28 +170,28 @@ export default function ModalTambahUser({ show, onClose, unitKerjas }) {
                     {/* Logika Kondisional: Tampil HANYA jika role = 'notulis' */}
                     {data.role === 'notulis' && (
                         <div>
-                            <InputLabel htmlFor="addUnitKerja" value="Unit Kerja *" />
+                            <InputLabel htmlFor="addAlatKelengkapanDewan" value="AKD *" />
                             <SelectInput
-                                id="addUnitKerja"
-                                name="unit_kerja_id"
-                                value={data.unit_kerja_id}
-                                onChange={e => setData('unit_kerja_id', e.target.value)}
+                                id="addAlatKelengkapanDewan"
+                                name="alat_kelengkapan_dewan_id"
+                                value={data.alat_kelengkapan_dewan_id}
+                                onChange={e => setData('alat_kelengkapan_dewan_id', e.target.value)}
                                 required={data.role === 'notulis'}
                                 icon={<FaSitemap className="text-gray-400" />}
                             >
-                                <option value="">Pilih unit kerja...</option>
-                                {unitKerjas.map(unit => (
+                                <option value="" disabled>Pilih AKD notulis...</option>
+                                {alatKelengkapanDewans.map(unit => (
                                     <option key={unit.id} value={unit.id}>{unit.nama}</option>
                                 ))}
                             </SelectInput>
-                            <InputError message={errors.unit_kerja_id} className="mt-2" />
+                            <InputError message={errors.alat_kelengkapan_dewan_id} className="mt-2" />
                         </div>
                     )}
                 </div>
 
                 <div className="my-6 border-t border-[#E5E7EB]"></div>
 
-                
+
                 {/* Section 4: Keamanan */}
                 <FormSection number="4" title="Keamanan" />
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2 mb-6">

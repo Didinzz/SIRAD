@@ -26,7 +26,7 @@ class User extends Authenticatable
         'nip',
         'phone',
         'role',
-        'unit_kerja_id',
+        'alat_kelengkapan_dewan_id',
         'password',
         'is_active',
         'last_login_at',
@@ -57,9 +57,9 @@ class User extends Authenticatable
     /**
      * Relasi ke Unit Kerja tempat User (misal Notulis) bernaung.
      */
-    public function unitKerja(): BelongsTo
+    public function alatKelengkapanDewan(): BelongsTo
     {
-        return $this->belongsTo(UnitKerja::class, 'unit_kerja_id');
+        return $this->belongsTo(AlatKelengkapanDewan::class, 'alat_kelengkapan_dewan_id');
     }
 
     /**
@@ -81,10 +81,10 @@ class User extends Authenticatable
 
     /**
      * Scope untuk mengambil info dasar + jabatan.
-     * (Digunakan di RapatController, ganti 'jabatan' ke 'unitKerja')
+     * (Digunakan di RapatController, ganti 'jabatan' ke 'alatKelengkapanDewan')
      */
-    public function scopeWithUnitKerjaInfo($query) // Anda bisa ganti nama scope ini
+    public function scopeWithAlatKelengkapanDewanInfo($query) // Anda bisa ganti nama scope ini
     {
-        return $query->with('unitKerja:id,nama');
+        return $query->with('alatKelengkapanDewan:id,nama');
     }
 }

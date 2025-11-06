@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Log;
 
 class Rapat extends Model
@@ -83,19 +84,28 @@ class Rapat extends Model
         return $this->belongsTo(User::class, 'notulis_id');
     }
 
-    public function unitKerjaDiundang()
+    public function akdDiundang()
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini
-        return $this->morphedByMany(UnitKerja::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
+        return $this->morphedByMany(AlatKelengkapanDewan::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
     }
 
     /**
      * Relasi polimorfik untuk mengambil SEMUA Peserta perorangan yang diundang.
      */
-    public function pesertaDiundang()
+    public function anggotaDewanDiundagn()
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini
-        return $this->morphedByMany(Peserta::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
+        return $this->morphedByMany(AnggotaDewan::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
+    }
+
+    /**
+     * relasi polimorfik untuk mengambil semua partisipan mitra eksternal
+     */
+
+    public function mitraDiundang(): MorphToMany
+    {
+        return $this->morphedByMany(MitraEksternal::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
     }
 
     /**

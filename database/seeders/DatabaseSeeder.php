@@ -22,18 +22,21 @@ class DatabaseSeeder extends Seeder
         // Kosongkan tabel (sesuai urutan ketergantungan terbalik)
         DB::table('partisipan_rapats')->truncate();
         DB::table('rapats')->truncate();
-        DB::table('pesertas')->truncate();
+        DB::table('anggota_dewans')->truncate();
         DB::table('users')->truncate();
-        DB::table('unit_kerjas')->truncate();
+        DB::table('alat_kelengkapan_dewans')->truncate();
+        DB::table('mitra_eksternals')->truncate();
+
 
         // Aktifkan kembali foreign key
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
         // Jalankan Seeder sesuai urutan
         $this->call([
-            UnitKerjaSeeder::class, // HARUS PERTAMA
+            AKDSeeder::class,
             UserSeeder::class,      // Membutuhkan UnitKerja (Sekretariat)
-            PesertaSeeder::class,   // Membutuhkan UnitKerja
+            AnggotaDewanSeeder::class,
+            MitraEksternalSeeder::class,
             RapatSeeder::class, // Membutuhkan User (Notulis) & Peserta/UnitKerja
         ]);
     }

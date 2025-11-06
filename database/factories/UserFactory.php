@@ -32,7 +32,7 @@ class UserFactory extends Factory
             'phone' => fake()->unique()->numerify('08##########'), // No. HP Indonesia
             'email_verified_at' => now(),
             'role' => fake()->randomElement($roles),
-            'unit_kerja_id' => null, // Akan diisi oleh Seeder jika rolenya 'notulis'
+            'alat_kelengkapan_dewan_id' => null, // Akan diisi oleh Seeder jika rolenya 'notulis'
             'password' => static::$password ??= Hash::make('password'),
             'is_active' => true,
             'last_login_at' => fake()->optional(0.8)->dateTimeThisYear(),

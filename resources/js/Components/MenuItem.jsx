@@ -2,17 +2,18 @@ import { Link } from '@inertiajs/react';
 
 // Impor semua ikon yang Anda perlukan
 import { RiDashboardFill } from 'react-icons/ri';
-import { FaUsers, FaSitemap, FaUserTie, FaListOl } from 'react-icons/fa';
-import { IoCalendar } from 'react-icons/io5';
+import { FaUsers, FaSitemap, FaUserTie, FaListOl, FaQuestionCircle } from 'react-icons/fa';
+import { SiGooglecalendar } from "react-icons/si";
+import { FaBuildingUser } from 'react-icons/fa6';
 
 // Definisikan map ikon
 const iconMap = {
     'dashboard': <RiDashboardFill />,
     'pengguna': <FaUsers />,
-    'unit-kerja': <FaSitemap />,
-    'peserta': <FaUserTie />,
-    'kelola-jadwal': <IoCalendar />,
-    'daftar-rapat': <FaListOl />,
+    'akd': <FaSitemap />,
+    'anggota-dewan': <FaUserTie />,
+    'kelola-jadwal': <SiGooglecalendar />,
+    'mitra': <FaBuildingUser />,
 };
 
 export default function MenuItem({ href, active, iconName, isCollapsed, children }) {
@@ -27,7 +28,7 @@ export default function MenuItem({ href, active, iconName, isCollapsed, children
         >
             {/* Ikon */}
             <div className={`menu-icon ${isActive ? 'icon-active' : 'text-gray-600'}`}>
-                {iconMap[iconName] || <i className="fas fa-question-circle"></i>}
+                {iconMap[iconName] || <FaQuestionCircle />}
             </div>
 
             {/* Teks (Sembunyikan/tampilkan dengan Tailwind) */}

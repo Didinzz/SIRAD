@@ -2,18 +2,18 @@
 
 namespace Database\Seeders;
 
-use App\Models\UnitKerja;
+use App\Models\AlatKelengkapanDewan;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
-class UnitKerjaSeeder extends Seeder
+class AKDSeeder extends Seeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
-        $units = [
+        $data = [
             'Sekretariat DPRD',
             'Komisi A',
             'Komisi B',
@@ -27,9 +27,8 @@ class UnitKerjaSeeder extends Seeder
             'Fraksi PKS',
             'Fraksi Gerindra',
         ];
-
-        foreach ($units as $unit) {
-            UnitKerja::factory()->create(['nama' => $unit]);
+        foreach ($data as $d) {
+            AlatKelengkapanDewan::factory()->create(['nama' => $d]);
         }
     }
 }

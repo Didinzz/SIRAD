@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AlatKelengkapanDewan;
 use App\Models\UnitKerja;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -20,15 +21,15 @@ class UserSeeder extends Seeder
             'email' => 'admin@gmail.com',
             'nip' => '123456789012345678',
             'role' => 'admin',
-            'unit_kerja_id' => null, // Admin tidak punya unit kerja
+            'alat_kelengkapan_dewan_id' => null, // Admin tidak punya unit kerja
             'password' => Hash::make('password'),
         ]);
 
         // 2. Buat 3 Notulis
-        $sekretariat = UnitKerja::where('nama', 'Sekretariat DPRD')->first();
+        $sekretariat = AlatKelengkapanDewan::where('nama', 'Sekretariat DPRD')->first();
         User::factory(10)->create([
             'role' => 'notulis',
-            'unit_kerja_id' => $sekretariat->id ?? null, // Ikat notulis ke Sekretariat
+            'alat_kelengkapan_dewan_id' => $sekretariat->id ?? null, // Ikat notulis ke Sekretariat
         ]);
     }
 }

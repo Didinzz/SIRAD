@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('title', 255);
             $table->text('description')->nullable();
-            $table->enum('jenis', ['Paripurna', 'Komisi', 'AKD', 'Hearing', 'Lainnya'])->default("Lainnya");
+            $table->string('jenis');
             $table->enum('status', ['draft', 'terjadwal', 'selesai', 'dibatalkan'])->default('draft');
             $table->enum('confidentiality', ['terbuka', 'terbatas', 'rahasia'])->default('terbuka');
             $table->dateTime('start_at');

@@ -11,14 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pesertas', function (Blueprint $table) {
+        Schema::create('mitra_eksternals', function (Blueprint $table) {
             $table->id();
-            $table->string('nama');
-            $table->string('nip', 50)->nullable()->unique();
-            $table->string('email')->unique();
+            $table->string('nama_mitra');
             $table->string('kontak')->unique();
-            $table->foreignId('unit_kerja_id')->nullable()->constrained('unit_kerjas')->nullOnDelete();
-            $table->enum('posisi', ['Ketua', 'Wakil Ketua', 'Anggota'])->default('Anggota');
+
+            $table->foreignId('alat_kelengkapan_dewan_id')->constrained('alat_kelengkapan_dewans')->cascadeOnDelete();
             $table->timestamps();
         });
     }
@@ -28,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pesertas');
+        Schema::dropIfExists('mitra_eksternals');
     }
 };

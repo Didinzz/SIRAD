@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AKDController;
+use App\Http\Controllers\AnggotaDewanController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\MitraEksternalController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\UnitKerjaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -32,11 +34,23 @@ Route::middleware('auth')->group(function () {
     Route::patch('/pengguna/update/{id}', [UserController::class,'update'])->name('pengguna.update' );
     Route::delete('/pengguna/delete/{id}', [UserController::class,'destroy'])->name('pengguna.destroy');
 
-    //! Unit Kerja
-    Route::get('/unit-kerja', [UnitKerjaController::class, 'index'])->name('unit-kerja.index');
-    Route::post('/unit-kerja/store', [UnitKerjaController::class, 'store'])->name('unit-kerja.store');
-    Route::patch('/unit-kerja/update/{id}', [UnitKerjaController::class, 'update'])->name('unit-kerja.update');
-    Route::delete('/unit-kerja/delete/{id}', [UnitKerjaController::class, 'destroy'])->name('unit-kerja.destroy');
+    //! AKD
+    Route::get('/akd', [AKDController::class, 'index'])->name('akd.index');
+    Route::post('/akd/store', [AKDController::class, 'store'])->name('akd.store');
+    Route::patch('/akd/update/{id}', [AKDController::class, 'update'])->name('akd.update');
+    Route::delete('/akd/delete/{id}', [AKDController::class, 'destroy'])->name('akd.destroy');
+
+    //! Anggota Dewan
+    Route::get('/anggota-dewan', [AnggotaDewanController::class, 'index'])->name('anggota.index');
+    Route::post('/anggota-dewan/store', [AnggotaDewanController::class, 'store'])->name('anggota.store');
+    Route::patch('/anggota-dewan/update/{id}', [AnggotaDewanController::class, 'update'])->name('anggota.update');
+    Route::delete('/anggota-dewan/delete/{id}', [AnggotaDewanController::class, 'destroy'])->name('anggota.destroy');
+
+    //! Mitra Eksternal
+    Route::get('/mitra-eksternal', [MitraEksternalController::class, 'index'])->name('mitra.index');
+    Route::post('/mitra-eksternal/store', [MitraEksternalController::class, 'store'])->name('mitra.store');
+    Route::patch('/mitra-eksternal/update/{id}', [MitraEksternalController::class, 'update'])->name('mitra.update');
+    Route::delete('/mitra-eksternal/delete/{id}', [MitraEksternalController::class, 'destroy'])->name('mitra.destroy');
 });
 
 require __DIR__ . '/auth.php';

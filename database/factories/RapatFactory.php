@@ -2,6 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\AlatKelengkapanDewan;
+use App\Models\AnggotaDewan;
+use App\Models\MitraEksternal;
 use App\Models\Peserta;
 use App\Models\Rapat;
 use App\Models\UnitKerja;
@@ -37,7 +40,7 @@ class RapatFactory extends Factory
         return [
             'title' => fake()->randomElement($titles),
             'description' => fake()->paragraph(2),
-            'jenis' => fake()->randomElement(['Paripurna', 'Komisi', 'AKD', 'Hearing', 'Lainnya']),
+            'jenis' => fake()->randomElement(['Paripurna DPRD', 'Komisi-komisi', 'Banmus', 'Banggar', 'Bapemperda', 'Rapat Konsultasi', 'Rapat gabungan komisi', 'Rapat pansus dan panja', 'Rapat badan kehormatan', 'Rapat pimpinan']),
             'status' => fake()->randomElement(['draft', 'terjadwal', 'selesai', 'dibatalkan']),
             'confidentiality' => fake()->randomElement(['terbuka', 'terbatas', 'rahasia']),
             'start_at' => $start,
@@ -53,18 +56,18 @@ class RapatFactory extends Factory
     public function configure()
     {
         return $this->afterCreating(function (Rapat $rapat) {
+            $akd = AlatKelengkapanDewan::where('nama', '!=', 'Sekretariat DPRD')->inRandomOrder()->first();
+            if ($akd) {
+                $rapat->akdDiundang()->attach($akd);
+            }
 
-            // 1. Ambil 1 atau 2 Unit Kerja acak untuk diundang sebagai GRUP
-            $unitIds = UnitKerja::inRandomOrder()
-                ->limit(fake()->numberBetween(1, 2))
-                ->pluck('id');
-            $rapat->unitKerjaDiundang()->sync($unitIds);
+            $anggota = AnggotaDewan::inRandomOrder()->limit(5)->pluck('id');
+            $rapat->anggotaDewanDiundagn()->attach($anggota);
 
-            // 2. Ambil 5 sampai 15 Peserta acak untuk diundang PERORANGAN
-            $pesertaIds = Peserta::inRandomOrder()
-                ->limit(fake()->numberBetween(5, 15))
-                ->pluck('id');
-            $rapat->pesertaDiundang()->sync($pesertaIds);
+            $mitra = MitraEksternal::inRandomOrder()->first();
+            if ($mitra) {
+                $rapat->mitraDiundang()->attach($mitra);
+            }
         });
     }
 }

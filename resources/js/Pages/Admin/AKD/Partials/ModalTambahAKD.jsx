@@ -9,7 +9,7 @@ import InputError from '@/Components/InputError';
 import Spinner from '@/Components/Spinner';
 import { FaSitemap, FaXmark } from 'react-icons/fa6';
 
-export default function ModalTambahUnitKerja({ show, onClose }) {
+export default function ModalTambahAKD({ show, onClose }) {
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         nama: '',
@@ -22,7 +22,7 @@ export default function ModalTambahUnitKerja({ show, onClose }) {
     const submit = (e) => {
         e.preventDefault();
         
-        post(route('unit-kerja.store'), {
+        post(route('akd.store'), {
             preserveScroll: true,
             onSuccess: () => {
                 onClose(); // Tutup modal
@@ -51,8 +51,8 @@ export default function ModalTambahUnitKerja({ show, onClose }) {
                                 <FaSitemap className="text-yellow-600" />
                             </span>
                             <div>
-                                <h3 className="text-lg md:text-xl font-semibold text-gray-900">Tambah Unit Kerja</h3>
-                                <p className="text-sm text-gray-700/90">Unit kerja baru (cth: Komisi A).</p>
+                                <h3 className="text-lg md:text-xl font-semibold text-gray-900">Tambah Alat Kelengkapan Dewan</h3>
+                                <p className="text-sm text-gray-700/90">AKD baru (cth: Komisi A).</p>
                             </div>
                         </div>
                         <button type="button" onClick={handleClose}
@@ -63,11 +63,11 @@ export default function ModalTambahUnitKerja({ show, onClose }) {
                 </div>
 
                 {/* Form */}
-                <form id="addUnitKerjaForm" className="p-6 flex-1 overflow-y-auto" onSubmit={submit} noValidate>
+                <form id="addAKDForm" className="p-6 flex-1 overflow-y-auto" onSubmit={submit} noValidate>
                     <div>
-                        <InputLabel htmlFor="addUnitNama" value="Nama Unit Kerja *" />
+                        <InputLabel htmlFor="addAKDNama" value="Nama AKD *" />
                         <TextInput
-                            id="addUnitNama"
+                            id="addAKDNama"
                             name="nama"
                             value={data.nama}
                             onChange={e => setData('nama', e.target.value)}
@@ -84,12 +84,12 @@ export default function ModalTambahUnitKerja({ show, onClose }) {
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <SecondaryButton type="button" onClick={handleClose}>Batal</SecondaryButton>
                         <PrimaryButton
-                            form="addUnitKerjaForm" // Target ID form
+                            form="addAKDForm" // Target ID form
                             type="submit"
                             className="justify-center"
                             disabled={processing || !isFormValid()}
                         >
-                            {processing ? <Spinner text={'Menyimpan...'} /> : 'Simpan Unit Kerja'}
+                            {processing ? <Spinner text={'Menyimpan...'} /> : 'Simpan AKD'}
                         </PrimaryButton>
                     </div>
                 </div>

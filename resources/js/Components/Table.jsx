@@ -52,8 +52,8 @@ export function TableBodyRow({ children, className = '' }) {
 }
 
 // Komponen Sel Body (td)
-export function TableBodyCell({ children, className = '' }) {
-    return <td className={`p-4 align-middle ${className}`}>{children}</td>;
+export function TableBodyCell({ children, className = '', colSpan }) {
+    return <td colSpan={colSpan} className={`p-4 align-middle  ${className}`}>{children}</td>;
 }
 
 // Komponen Tombol Aksi (Tindakan)

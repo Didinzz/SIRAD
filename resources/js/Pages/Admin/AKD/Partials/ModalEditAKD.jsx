@@ -9,7 +9,7 @@ import InputError from '@/Components/InputError';
 import Spinner from '@/Components/Spinner';
 import { FaSitemap, FaXmark } from 'react-icons/fa6';
 
-export default function ModalEditUnitKerja({ show, onClose, unitKerja }) {
+export default function ModalEditAKD({ show, onClose, akd }) {
 
     const { data, setData, patch, processing, errors, reset, clearErrors } = useForm({
         nama: '',
@@ -18,17 +18,17 @@ export default function ModalEditUnitKerja({ show, onClose, unitKerja }) {
 
     // Isi form saat modal dibuka
     useEffect(() => {
-        if (show && unitKerja) {
-            setData('nama', unitKerja.nama || '');
+        if (show && akd) {
+            setData('nama', akd.nama || '');
             clearErrors();
         }
-    }, [show, unitKerja]);
+    }, [show, akd]);
 
     const isFormValid = () => data.nama.trim() !== '';
 
     const submit = (e) => {
         e.preventDefault();
-        patch(route('unit-kerja.update', unitKerja.id), {
+        patch(route('akd.update', akd.id), {
             preserveScroll: true,
             onSuccess: () => onClose(),
         });
@@ -53,8 +53,8 @@ export default function ModalEditUnitKerja({ show, onClose, unitKerja }) {
                                 <FaSitemap className="text-yellow-600" />
                             </span>
                             <div>
-                                <h3 className="text-lg md:text-xl font-semibold text-gray-900">Edit Unit Kerja</h3>
-                                <p className="text-sm text-gray-700/90">Perbarui nama unit kerja.</p>
+                                <h3 className="text-lg md:text-xl font-semibold text-gray-900">Edit Alat Kelengkapan Dewan</h3>
+                                <p className="text-sm text-gray-700/90">Perbarui nama AKD.</p>
                             </div>
                         </div>
                         <button type="button" onClick={handleClose}
@@ -65,11 +65,11 @@ export default function ModalEditUnitKerja({ show, onClose, unitKerja }) {
                 </div>
 
                 {/* Form */}
-                <form id="editUnitKerjaForm" className="p-6 flex-1 overflow-y-auto" onSubmit={submit} noValidate>
+                <form id="editAKDForm" className="p-6 flex-1 overflow-y-auto" onSubmit={submit} noValidate>
                     <div>
-                        <InputLabel htmlFor="editUnitNama" value="Nama Unit Kerja *" />
+                        <InputLabel htmlFor="editAKDNama" value="Nama Alat Kelengkapan Dewan *" />
                         <TextInput
-                            id="editUnitNama"
+                            id="editAKDNama"
                             name="nama"
                             value={data.nama}
                             onChange={e => setData('nama', e.target.value)}
@@ -85,7 +85,7 @@ export default function ModalEditUnitKerja({ show, onClose, unitKerja }) {
                     <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                         <SecondaryButton type="button" onClick={handleClose}>Batal</SecondaryButton>
                         <PrimaryButton
-                            form="editUnitKerjaForm"
+                            form="editAKDForm"
                             type="submit"
                             className="justify-center"
                             disabled={processing || !isFormValid()}

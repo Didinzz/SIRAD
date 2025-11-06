@@ -5,15 +5,15 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import Spinner from '@/Components/Spinner';
 import { FaExclamationTriangle } from 'react-icons/fa';
 
-export default function ModalHapusUnitKerja({ show, onClose, unitKerja }) {
+export default function ModalHapusAKD({ show, onClose, akd }) {
 
     const { delete: destroy, processing } = useForm();
 
     const submitDelete = (e) => {
         e.preventDefault();
-        if (!unitKerja) return;
+        if (!akd) return;
 
-        destroy(route('unit-kerja.destroy', unitKerja.id), {
+        destroy(route('akd.destroy', akd.id), {
             preserveScroll: true,
             onSuccess: () => onClose(),
         });
@@ -26,11 +26,11 @@ export default function ModalHapusUnitKerja({ show, onClose, unitKerja }) {
                     <FaExclamationTriangle className="text-red-600 text-3xl" />
                 </div>
 
-                <h3 className="text-lg font-semibold text-gray-900">Hapus Unit Kerja</h3>
+                <h3 className="text-lg font-semibold text-gray-900">Hapus Alat Kelengkapan Dewan</h3>
 
                 <p className="text-gray-600 my-4">
-                    Apakah Anda yakin ingin menghapus unit kerja <br />
-                    <strong className="font-bold">{unitKerja?.nama}</strong>?
+                    Apakah Anda yakin ingin menghapus AKD <br />
+                    <strong className="font-bold">{akd?.nama}</strong>?
                     <br /> Tindakan ini tidak dapat dibatalkan.
                 </p>
 
@@ -42,7 +42,7 @@ export default function ModalHapusUnitKerja({ show, onClose, unitKerja }) {
                         className="justify-center !bg-red-600 hover:!bg-red-700 focus:!ring-red-500/50 text-white"
                         disabled={processing}
                     >
-                        {processing ? <Spinner /> : 'Ya, Hapus'}
+                        {processing ? <Spinner text='menghapus...'/> : 'Ya, Hapus'}
                     </PrimaryButton>
                 </div>
             </form>
