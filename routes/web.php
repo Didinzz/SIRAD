@@ -5,6 +5,7 @@ use App\Http\Controllers\AnggotaDewanController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\MitraEksternalController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RapatController;
 use App\Http\Controllers\UserController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/mitra-eksternal/store', [MitraEksternalController::class, 'store'])->name('mitra.store');
     Route::patch('/mitra-eksternal/update/{id}', [MitraEksternalController::class, 'update'])->name('mitra.update');
     Route::delete('/mitra-eksternal/delete/{id}', [MitraEksternalController::class, 'destroy'])->name('mitra.destroy');
+
+    // ! Jadwal Rapat
+    Route::get('/rapat', [RapatController::class, 'index'])->name('rapat.index');
+    Route::post('/rapat', [RapatController::class, 'store'])->name('rapat.store');
+    Route::put('/rapat/{rapat}', [RapatController::class, 'update'])->name('rapat.update');
+    Route::patch('/rapat/{rapat}/schedule', [RapatController::class, 'updateSchedule'])->name('rapat.update.schedule');
+    Route::delete('/rapat/{rapat}', [RapatController::class, 'destroy'])->name('rapat.destroy');
+
+    // API untuk lazy loading (optional)
+    Route::get('/api/rapat/events', [RapatController::class, 'getEvents'])->name('rapat.events');
 });
 
 require __DIR__ . '/auth.php';

@@ -93,7 +93,7 @@ class Rapat extends Model
     /**
      * Relasi polimorfik untuk mengambil SEMUA Peserta perorangan yang diundang.
      */
-    public function anggotaDewanDiundagn()
+    public function anggotaDewanDiundang()
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini
         return $this->morphedByMany(AnggotaDewan::class, 'partisipan', 'partisipan_rapats', 'rapat_id');

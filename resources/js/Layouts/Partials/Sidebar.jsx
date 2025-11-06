@@ -52,13 +52,14 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
                     <MenuItem href={route('anggota.index')} active="anggota.*" iconName="anggota-dewan" isCollapsed={sidebarCollapsed}>
                         Anggota Dewan
                     </MenuItem>
+                    
                     <MenuItem href={route('mitra.index')} active="mitra.*" iconName="mitra" isCollapsed={sidebarCollapsed}>
                         Mitra Eksternal
                     </MenuItem>
                 </MenuSection>
 
                 <MenuSection label="Rapat & Agenda" isCollapsed={sidebarCollapsed}>
-                    <MenuItem href="#" active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
+                    <MenuItem href={route('rapat.index')} active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
                         Jadwal Rapat
                     </MenuItem>
                 </MenuSection>

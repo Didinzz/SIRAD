@@ -1,0 +1,136 @@
+/* FullCalendar Drag & Drop Optimizations */
+.fc .fc-event {
+    user-select: none;
+    touch-action: pan-y;
+}
+
+/* Dragging state */
+.fc-event.fc-event-dragging {
+    opacity: 0.8;
+    transform: rotate(2deg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    z-index: 1000 !important;
+}
+
+/* Prevent text selection during drag */
+.fc-event-dragging * {
+    user-select: none !important;
+}
+
+/* Mirror element during drag */
+.fc .fc-event.fc-event-mirror {
+    background: rgba(246, 192, 0, 0.9) !important;
+    border-left-color: #000 !important;
+    opacity: 0.9;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Event status colors dengan optimasi drag */
+.event-status-draft {
+    border-left-color: #a0aec0 !important;
+    background: rgba(160, 174, 192, 0.1) !important;
+    cursor: move !important;
+}
+
+.event-status-terjadwal {
+    border-left-color: var(--fc-primary) !important;
+    background: rgba(246, 192, 0, 0.08) !important;
+    cursor: move !important;
+}
+
+.event-status-selesai {
+    border-left-color: #38a169 !important;
+    background: rgba(56, 161, 105, 0.08) !important;
+    cursor: not-allowed !important;
+}
+
+.event-status-dibatalkan {
+    border-left-color: #e53e3e !important;
+    background: rgba(229, 62, 62, 0.08) !important;
+    cursor: not-allowed !important;
+}
+
+/* Event yang tidak bisa di-drag */
+.event-status-selesai,
+.event-status-dibatalkan {
+    pointer-events: none !important;
+}
+
+/* Simple Event Content - Optimized */
+.event-content-simple {
+    display: flex;
+    flex-direction: column;
+    gap: 0.0625rem;
+    overflow: hidden;
+    pointer-events: none;
+    /* Prevent content from interfering with drag */
+}
+
+.event-time-simple {
+    font-size: 0.6rem;
+    font-weight: 600;
+    color: var(--fc-primary);
+    line-height: 1;
+}
+
+.event-title-simple {
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Event yang dibatalkan - dengan garis coret */
+.event-cancelled .event-title-simple {
+    text-decoration: line-through;
+    opacity: 0.7;
+}
+
+/* Selection highlight */
+.fc .fc-highlight {
+    background: rgba(246, 192, 0, 0.1) !important;
+    border: 2px dashed var(--fc-primary) !important;
+}
+
+/* Performance optimizations untuk drag */
+.fc .fc-event {
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+/* Touch device optimizations */
+@media (max-width: 768px) {
+    .fc .fc-event {
+        min-height: 30px;
+        /* Larger touch target */
+    }
+
+    .fc-event-dragging {
+        transform: scale(1.05);
+        /* Visual feedback on mobile */
+    }
+
+    .event-title-simple {
+        -webkit-line-clamp: 1;
+        font-size: 0.6rem;
+    }
+}
+
+/* Disable interactions for non-admin */
+.fc-non-admin .fc-event {
+    cursor: default !important;
+    pointer-events: none !important;
+}
+
+/* Loading state during drag */
+.fc-dragging {
+    cursor: grabbing !important;
+}
+
+/* Drop zone styling */
+.fc .fc-daygrid-day.fc-day-today.fc-day-highlight {
+    background-color: rgba(246, 192, 0, 0.15) !important;
+}
