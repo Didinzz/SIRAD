@@ -58,7 +58,7 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
                 </MenuSection>
 
                 <MenuSection label="Rapat & Agenda" isCollapsed={sidebarCollapsed}>
-                    <MenuItem href="#" active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
+                    <MenuItem href={route('rapat.index')} active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
                         Jadwal Rapat
                     </MenuItem>
                 </MenuSection>

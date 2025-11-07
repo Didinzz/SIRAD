@@ -1,0 +1,33 @@
+/* ===== FullCalendar Variables (primary color) ===== */
+.fc {
+    --fc-button-bg-color: #F6C000;
+    --fc-button-border-color: #F6C000;
+    --fc-button-hover-bg-color: #d9a500;
+    --fc-button-active-bg-color: #c69600;
+    --fc-button-text-color: #111827;
+    --fc-today-bg-color: rgba(246, 192, 0, 0.12);
+    --fc-event-bg-color: #F6C000;
+    --fc-event-border-color: #F6C000;
+    --fc-event-text-color: #111827;
+    --fc-now-indicator-color: #F6C000;
+    --fc-border-color: #e5e7eb;
+}
+
+/* Disabled days (weekend & past) */
+.fc-day-disabled {
+    pointer-events: none;
+    opacity: 0.55;
+    filter: grayscale(20%);
+}
+
+/* Hover hanya untuk tanggal valid */
+.fc .fc-daygrid-day:not(.fc-day-disabled) .fc-daygrid-day-frame:hover {
+    background-color: rgba(246, 192, 0, 0.12);
+    cursor: pointer;
+}
+
+/* Hari ini */
+.fc .fc-day-today:not(.fc-day-disabled) .fc-daygrid-day-frame {
+    box-shadow: inset 0 0 0 2px rgba(246, 192, 0, 0.35);
+    border-radius: 4px;
+}
