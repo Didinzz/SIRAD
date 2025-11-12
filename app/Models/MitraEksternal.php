@@ -18,8 +18,20 @@ class MitraEksternal extends Model
         return $this->belongsTo(AlatKelengkapanDewan::class, "alat_kelengkapan_dewan_id", );
     }
 
-    public function rapatDiundang()
+    public function partisipanRapats()
     {
-        return $this->morphToMany(Rapat::class, 'partisipan', 'partisipan_rapats', null, 'rapat_id');
+        return $this->morphMany(PartisipanRapat::class, 'partisipan');
+    }
+
+    public function rapats()
+    {
+        return $this->hasManyThrough(
+            Rapat::class,
+            PartisipanRapat::class,
+            'partisipan_id',
+            'id',
+            'id',
+            'rapat_id'
+        )->where('partisipan_type', 'App\\Models\\MitraEksternal');
     }
 }

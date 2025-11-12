@@ -1,21 +1,28 @@
+// resources/js/Pages/Rapat/Index.jsx
 import React, { useRef, useState, useCallback } from 'react';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 
 import CalendarToolbar from './Partials/CalendarToolbar';
 import CalendarShell from './Partials/CalendarShell';
 import EmptyHint from './Partials/EmptyHint';
-import { useNormalizedEvents } from './Partials/utils';
+import { useNormalizedEvents } from './Partials/Utils/Utils';
+import ModalTambahRapat from './Partials/Components/ModalTambahRapat'; // Nama diperbarui
 
 export default function RapatIndex({
     auth,
-    meetings = [],           // dari controller
-    canEditEvents = false,   // policy/role
-    timeZone = 'Asia/Makassar', // dikirim dari config('app.timezone')
+    meetings = [],
+    canEditEvents = false,
+    timeZone = 'Asia/Makassar',
+    alatKelengkapanDewans = [],
+    anggotaDewans = [],
+    mitraEksternals = [],
+    notulis = [],
 }) {
     const calendarRef = useRef(null);
     const [title, setTitle] = useState('Kalender Rapat');
     const [viewName, setViewName] = useState('timeGridWeek');
+    const [showTambahModal, setShowTambahModal] = useState(false);
 
     const events = useNormalizedEvents(meetings);
     const api = () => calendarRef.current?.getApi();
@@ -30,28 +37,15 @@ export default function RapatIndex({
         setViewName(currentView);
     }, []);
 
-    const onEventDrop = useCallback((info) => {
-        if (!canEditEvents) return info.revert?.();
-        router.patch(route('rapat.reschedule', info.event.id), {
-            start: info.event.startStr,
-            end: info.event.endStr,
-        }, { onError: () => info.revert?.() });
-    }, [canEditEvents]);
-
-    const onEventClick = useCallback((info) => {
-        const ev = info.event;
-        // TODO: buka ModalEditRapat
-        // console.log(ev.id, ev.title, ev.startStr, ev.endStr, ev.extendedProps);
-    }, []);
-
     return (
-        <DashboardLayout user={auth.user}
+        <DashboardLayout
+            user={auth.user}
             header={<h2 className="text-xl font-semibold leading-tight text-gray-800">Jadwal Rapat</h2>}
         >
             <Head title="Jadwal Rapat" />
 
             <div className="py-6">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-full px-4 sm:px-6 lg:px-8">
                     <CalendarToolbar
                         title={title}
                         currentView={viewName}
@@ -59,9 +53,8 @@ export default function RapatIndex({
                         onNext={onNext}
                         onToday={onToday}
                         onChangeView={onChangeView}
-                        onAddClick={() => {
-                            // TODO: buka ModalTambahRapat
-                        }}
+                        onAddClick={() => setShowTambahModal(true)}
+                        canAddEvent={auth?.user?.role === 'admin'}
                     />
 
                     <CalendarShell
@@ -70,13 +63,28 @@ export default function RapatIndex({
                         events={events}
                         editable={canEditEvents}
                         onTitleChange={onTitleChange}
-                        onEventDrop={onEventDrop}
-                        onEventClick={onEventClick}
+                        auth={auth}
+                        notulis={notulis}
+                        alatKelengkapanDewans={alatKelengkapanDewans}
+                        anggotaDewans={anggotaDewans}
+                        mitraEksternals={mitraEksternals}
                     />
 
                     <EmptyHint show={!events.length} />
                 </div>
             </div>
+
+            {/* Modal Tambah Rapat - Nama diperbarui */}
+            {(auth?.user?.role === 'admin') && (
+                <ModalTambahRapat
+                    show={showTambahModal}
+                    onClose={() => setShowTambahModal(false)}
+                    alatKelengkapanDewans={alatKelengkapanDewans}
+                    anggotaDewans={anggotaDewans}
+                    mitraEksternals={mitraEksternals}
+                    notulis={notulis}
+                />
+            )}
         </DashboardLayout>
     );
 }

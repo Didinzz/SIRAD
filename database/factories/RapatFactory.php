@@ -62,7 +62,7 @@ class RapatFactory extends Factory
             }
 
             $anggota = AnggotaDewan::inRandomOrder()->limit(5)->pluck('id');
-            $rapat->anggotaDewanDiundagn()->attach($anggota);
+            $rapat->anggotaDiundang()->attach($anggota);
 
             $mitra = MitraEksternal::inRandomOrder()->first();
             if ($mitra) {

@@ -31,9 +31,9 @@ Route::middleware('auth')->group(function () {
 
     //! pengguna
     Route::get('/pengguna', [UserController::class, 'index'])->name('pengguna.index');
-    Route::post('/pengguna/store', [UserController::class,'store'])->name('pengguna.store');
-    Route::patch('/pengguna/update/{id}', [UserController::class,'update'])->name('pengguna.update' );
-    Route::delete('/pengguna/delete/{id}', [UserController::class,'destroy'])->name('pengguna.destroy');
+    Route::post('/pengguna/store', [UserController::class, 'store'])->name('pengguna.store');
+    Route::patch('/pengguna/update/{id}', [UserController::class, 'update'])->name('pengguna.update');
+    Route::delete('/pengguna/delete/{id}', [UserController::class, 'destroy'])->name('pengguna.destroy');
 
     //! AKD
     Route::get('/akd', [AKDController::class, 'index'])->name('akd.index');
@@ -55,7 +55,16 @@ Route::middleware('auth')->group(function () {
 
 
     // !! ====== RAPAT ====== !!
-    Route::get('/jadwal-rapat', [RapatController::class,'index'])->name('rapat.index');
+    Route::get('/jadwal-rapat', [RapatController::class, 'index'])->name('rapat.index');
+
+    Route::patch('/jadwal-rapat/{rapat}/reschedule', [RapatController::class, 'reschedule'])->name('rapat.reschedule');
+
+    Route::post('/jadwal-rapat/store', [RapatController::class, 'store'])->name('rapat.store');
+
+    Route::put('/rapats/{rapat}', [RapatController::class, 'update'])->name('rapat.update');
+
+    // routes/web.php
+    Route::delete('/rapats/{rapat}', [RapatController::class, 'destroy'])->name('rapat.destroy');
 });
 
 require __DIR__ . '/auth.php';

@@ -93,7 +93,7 @@ class Rapat extends Model
     /**
      * Relasi polimorfik untuk mengambil SEMUA Peserta perorangan yang diundang.
      */
-    public function anggotaDewanDiundagn()
+    public function anggotaDiundang()
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini
         return $this->morphedByMany(AnggotaDewan::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
@@ -106,6 +106,41 @@ class Rapat extends Model
     public function mitraDiundang(): MorphToMany
     {
         return $this->morphedByMany(MitraEksternal::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
+    }
+
+    public function partisipanRapats(): HasMany
+    {
+        return $this->hasMany(PartisipanRapat::class);
+    }
+
+    /**
+     * Get all anggota dewan participants through partisipan_rapats.
+     */
+    public function anggotaParticipants()
+    {
+        return $this->hasManyThrough(
+            AnggotaDewan::class,
+            PartisipanRapat::class,
+            'rapat_id', // Foreign key on partisipan_rapats table
+            'id', // Foreign key on anggota_dewans table
+            'id', // Local key on rapats table
+            'partisipan_id' // Local key on partisipan_rapats table
+        )->where('partisipan_type', 'App\\Models\\AnggotaDewan');
+    }
+
+    /**
+     * Get all mitra eksternal participants through partisipan_rapats.
+     */
+    public function mitraParticipants()
+    {
+        return $this->hasManyThrough(
+            MitraEksternal::class,
+            PartisipanRapat::class,
+            'rapat_id', // Foreign key on partisipan_rapats table
+            'id', // Foreign key on mitra_eksternals table
+            'id', // Local key on rapats table
+            'partisipan_id' // Local key on partisipan_rapats table
+        )->where('partisipan_type', 'App\\Models\\MitraEksternal');
     }
 
     /**

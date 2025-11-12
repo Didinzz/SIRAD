@@ -131,7 +131,7 @@ export default function ModalTambahMitra({ show, onClose, alatKelengkapanDewans 
                             {processing ? <Spinner text='menyimpan...'/> : 'Simpan Mitra'}
                         </PrimaryButton>
                     </div>
-                </div>
+                </div>  
             </div>
         </Modal>
     );

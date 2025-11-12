@@ -90,7 +90,7 @@ class UserController extends Controller
         $validated = $request->validate(
             [
                 'name' => ['required', 'string', 'max:255'],
-                'emaile' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+                'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
                 'phone' => ['required', 'string', 'max:30'],
                 'nip' => ['required', 'string', 'max:50', Rule::unique('users')->ignore($user->id)],
                 'role' => ['required', Rule::in(['admin', 'notulis'])],
