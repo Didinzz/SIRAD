@@ -74,7 +74,7 @@ export default function CalendarShell({
 
 
     const canEditEvent = useCallback((event) => {
-        const isAdmin = auth?.user?.role === 'admin';
+        const isAdmin = auth?.user?.role === 'admin'; 
         const isNotulis = auth?.user?.id === event.extendedProps?.notulis_id;
         const allowedStatus = ['draft', 'terjadwal'].includes(event.extendedProps?.status || event.status);
 
@@ -265,7 +265,6 @@ export default function CalendarShell({
 
         const canDrag = canEditEvent(event);
 
-        console.log(canDrag)
         const cursorStyle = canDrag ? 'move' : 'pointer';
 
         if (isMonthView) {

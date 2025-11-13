@@ -63,8 +63,10 @@ Route::middleware('auth')->group(function () {
 
     Route::put('/rapats/{rapat}', [RapatController::class, 'update'])->name('rapat.update');
 
-    // routes/web.php
     Route::delete('/rapats/{rapat}', [RapatController::class, 'destroy'])->name('rapat.destroy');
+
+    // !! ====== NOTIFIKASI RAPAT ====== !!
+    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
 });
 
 require __DIR__ . '/auth.php';

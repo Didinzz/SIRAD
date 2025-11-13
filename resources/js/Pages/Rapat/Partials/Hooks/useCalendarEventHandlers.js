@@ -104,7 +104,7 @@ export function useCalendarEventHandlers({
         const isNotulis = auth?.user?.id === event.extendedProps?.notulis_id;
         const allowedStatus = ['draft', 'terjadwal'].includes(event.extendedProps?.status || event.status);
 
-        // Validasi tanggal target (bukan waktu)
+        // Validasi tanggal target (bukan waktu) 
         if (!isDateSelectable(targetDate, today)) {
             return false;
         }

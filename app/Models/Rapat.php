@@ -84,6 +84,11 @@ class Rapat extends Model
         return $this->belongsTo(User::class, 'notulis_id');
     }
 
+    public function notification_logs()
+    {
+        return $this->hasMany(NotificationLog::class, 'rapat_id');
+    }
+
     public function akdDiundang()
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini

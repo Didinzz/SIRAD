@@ -63,6 +63,13 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
                     </MenuItem>
                 </MenuSection>
 
+
+                <MenuSection label="Notifikasi" isCollapsed={sidebarCollapsed}>
+                    <MenuItem href={route('notifications.index')} active="notifications.index" iconName="notifikasi" isCollapsed={sidebarCollapsed}>
+                        Notifikasi Rapat
+                    </MenuItem>
+                </MenuSection>
+
             </nav>
         </aside>
     );

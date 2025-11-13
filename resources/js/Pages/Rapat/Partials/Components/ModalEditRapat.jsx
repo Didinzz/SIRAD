@@ -574,7 +574,6 @@ export default function ModalEditRapat({
                             >
                                 <option value="draft">Draft</option>
                                 <option value="terjadwal">Terjadwal</option>
-                                <option value="selesai">Selesai</option>
                                 <option value="dibatalkan">Dibatalkan</option>
                             </SelectInput>
                             <InputError message={errors.status} className="mt-1" />

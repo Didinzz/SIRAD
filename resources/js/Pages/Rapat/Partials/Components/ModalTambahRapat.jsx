@@ -486,7 +486,7 @@ export default function ModalTambahRapat({
                         >
                             <option value="draft">Draft</option>
                             <option value="terjadwal">Terjadwal</option>
-                            <option value="dibatalkan">Dibatalkan</option>
+                            {/* <option value="dibatalkan">Dibatalkan</option> */}
                         </SelectInput>
                         <InputError message={errors.status} className="mt-1" />
                     </div>
