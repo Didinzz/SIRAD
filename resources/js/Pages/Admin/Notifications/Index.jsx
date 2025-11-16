@@ -1,9 +1,43 @@
-import React from 'react';
+import React, { useState } from 'react';
 import NotificationDashboard from './Components/NotificationDashboard';
 import DashboardLayout from '@/Layouts/DashboardLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import ModalInputUndangan from './Components/ModalInputUndangan';
+import toast from 'react-hot-toast';
 
 export default function Index({ auth, meetings, filters }) {
+    const [sendingId, setSendingId] = useState(null);
+    const [modalState, setModalState] = useState({
+        show: false,
+        meeting: null,
+        type: 'all'
+    });
+
+    const handleSendClick = (meeting, type) => {
+        if (!meeting.nomor_surat_anggota || !meeting.nomor_surat_mitra) {
+            setModalState({ show: true, meeting: meeting, type: type });
+        } else {
+            sendNotification(meeting.id, type);
+        }
+    }
+
+    const sendNotification = (meetingId, type = 'all') => {
+        const loadingToast = toast.loading("Memproses pengiriman notifikasi...");
+        setSendingId(meetingId);
+
+        router.post(route('notifications.send', meetingId), {
+            type: type
+        }, {
+            preserveScroll: true,
+            onError: (errors) => {
+                toast.error(`Gagal mengirim notifikasi untuk "${meeting.title}". Silakan coba lagi.`);
+            },
+            onFinish: () => {
+                toast.dismiss(loadingToast);
+                setSendingId(null);
+            }
+        });
+    };
     return (
         <DashboardLayout
             user={auth.user}
@@ -15,9 +49,20 @@ export default function Index({ auth, meetings, filters }) {
                     <NotificationDashboard
                         initialMeetings={meetings}
                         initialFilters={filters}
+                        onSendClick={handleSendClick}
+                        sendingId={sendingId}
                     />
                 </div>
             </div>
+
+            <ModalInputUndangan
+                show={modalState.show}
+                onClose={() => setModalState({ show: false, meeting: null, type: 'all' })}
+                meeting={modalState.meeting}
+                onComplete={() => {
+                    sendNotification(modalState.meeting.id, modalState.type);
+                }}
+            />
         </DashboardLayout>
     );
 }

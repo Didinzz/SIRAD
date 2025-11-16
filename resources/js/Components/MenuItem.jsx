@@ -5,6 +5,8 @@ import { RiDashboardFill } from 'react-icons/ri';
 import { FaUsers, FaSitemap, FaUserTie, FaListOl, FaQuestionCircle } from 'react-icons/fa';
 import { SiGooglecalendar } from "react-icons/si";
 import { FaBuildingUser } from 'react-icons/fa6';
+import { AiFillNotification } from "react-icons/ai";
+import { GiNotebook } from "react-icons/gi";
 
 // Definisikan map ikon
 const iconMap = {
@@ -14,6 +16,8 @@ const iconMap = {
     'anggota-dewan': <FaUserTie />,
     'kelola-jadwal': <SiGooglecalendar />,
     'mitra': <FaBuildingUser />,
+    'notifikasi': <AiFillNotification />,
+    'notulensi': <GiNotebook />,
 };
 
 export default function MenuItem({ href, active, iconName, isCollapsed, children }) {

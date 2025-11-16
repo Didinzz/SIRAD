@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 import {
@@ -11,51 +11,66 @@ import {
     FaCheckCircle,
     FaClock as FaClockIcon
 } from 'react-icons/fa';
+import { SiGooglecalendar } from 'react-icons/si';
 
-export default function MeetingCard({ meeting }) {
-    const [sending, setSending] = useState(false);
+const COOLDOWN_MINUTES = 60;
+
+export default function MeetingCard({ meeting, onSendClick, sending }) {
     const [notificationHistory, setNotificationHistory] = useState(meeting.notification_logs || []);
+    const [cooldownTime, setCooldownTime] = useState(0);
 
     const hasSentNotifications = notificationHistory.length > 0;
     const lastNotification = hasSentNotifications ? notificationHistory[0] : null;
 
-    const sendNotification = async (type = 'all') => {
-        if (sending) return;
-
-        setSending(true);
-        const loadingToast = toast.loading(`Mengirim notifikasi untuk "${meeting.judul}"...`);
-
-        try {
-            const response = await router.post(route('notifications.send', meeting.id), {
-                type: type
-            });
-
-            if (response.props.flash.success) {
-                toast.success(`Notifikasi "${meeting.judul}" berhasil dikirim!`, { id: loadingToast });
-
-                // Update local state dengan log baru
-                const newLog = {
-                    id: Date.now(), // temporary ID
-                    type: type === 'all' ? 'Semua' : type === 'participants' ? 'Peserta' : 'Notulis',
-                    sent_at: new Date().toISOString(),
-                    total_recipients: type === 'all' ? meeting.total_peserta :
-                        type === 'participants' ? (meeting.total_peserta - 1) : 1,
-                    success_count: type === 'all' ? meeting.total_peserta :
-                        type === 'participants' ? (meeting.total_peserta - 1) : 1,
-                    failed_count: 0,
-                    sent_by: { name: 'Anda' }
-                };
-
-                setNotificationHistory([newLog, ...notificationHistory]);
-            } else {
-                throw new Error(response.props.flash.error || 'Gagal mengirim notifikasi');
-            }
-        } catch (error) {
-            toast.error(error.message, { id: loadingToast });
-        } finally {
-            setSending(false);
-        }
+    const previewPdf = (tipe) => {
+        const url = route('notifications.preview', { rapat: meeting.id, tipe: tipe });
+        window.open(url, '_blank'); // Buka di tab baru
     };
+
+    // timer
+    useEffect(() => {
+        let interval = null;
+        if (lastNotification) {
+            const lastSentTime = new Date(lastNotification.sent_at).getTime();
+            const now = new Date().getTime();
+            // Hitung kapan cooldown berakhir (waktu kirim + X menit)
+            const cooldownEndTime = lastSentTime + (COOLDOWN_MINUTES * 60 * 1000);
+
+            const secondsLeft = Math.ceil((cooldownEndTime - now) / 1000);
+
+            if (secondsLeft > 0) {
+                setCooldownTime(secondsLeft); // Set sisa waktu
+
+                // Mulai timer mundur
+                interval = setInterval(() => {
+                    setCooldownTime(prev => {
+                        if (prev <= 1) {
+                            clearInterval(interval);
+                            return 0; // Timer selesai
+                        }
+                        return prev - 1; // Kurangi 1 detik
+                    });
+                }, 1000);
+            }
+        }
+        // Cleanup: Hapus timer saat komponen di-unmount
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [notificationHistory]); // Awasi perubahan history
+
+    const isButtonDisabled = sending || cooldownTime > 0;
+
+    const getButtonMessage = () => {
+        if(sending) return 'Mengirim...';
+        if(cooldownTime > 0) {
+            const minutes = Math.floor(cooldownTime / 60);
+            const seconds = cooldownTime % 60;
+            return `kirim lagi ${minutes} m ${seconds} detik lagi`;
+        }else{
+            return 'Kirim Notifikasi';
+        }
+    }
 
     const formatDate = (dateString) => {
         return new Date(dateString).toLocaleDateString('id-ID', {
@@ -83,10 +98,10 @@ export default function MeetingCard({ meeting }) {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <FaCalendarCheck className="text-gray-900 text-sm" />
+                            <SiGooglecalendar className="text-gray-900 text-2xl" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <h3 className="text-gray-900 font-bold text-sm truncate">{meeting.title}</h3>
+                            <h3 className="text-gray-900 font-bold text-base truncate">{meeting.title}</h3>
                             <p className="text-gray-900 text-opacity-85 text-xs truncate">
                                 {formatDate(meeting.formatted_start_date)}
                             </p>
@@ -146,8 +161,9 @@ export default function MeetingCard({ meeting }) {
                 {/* Actions */}
                 <div className="mt-auto space-y-3">
                     <button
-                        onClick={() => sendNotification('all')}
-                        disabled={sending}
+
+                        onClick={() => onSendClick(meeting, 'all')}
+                        disabled={isButtonDisabled}
                         className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-gradient-to-r from-yellow-400 to-yellow-600 text-white rounded-lg font-semibold text-sm hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {sending ? (
@@ -155,12 +171,13 @@ export default function MeetingCard({ meeting }) {
                         ) : (
                             <FaPaperPlane className="text-sm" />
                         )}
-                        <span>Kirim Notifikasi</span>
+                        <span>{getButtonMessage()}</span>
                         <span className="bg-white bg-opacity-25 text-white px-1.5 py-0.5 rounded text-xs">
                             {meeting.total_peserta}
                         </span>
-                    </button>
 
+
+                    </button>
                     {/* History */}
                     <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                         <p className="flex items-center gap-1 text-xs font-semibold text-gray-700 mb-2">

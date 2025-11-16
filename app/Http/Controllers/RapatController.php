@@ -10,6 +10,7 @@ use App\Models\Rapat;
 use App\Models\User;
 use Carbon\Carbon;
 use DB;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -19,10 +20,18 @@ class RapatController extends Controller
     // Di controller yang mengirim data events (misal: Index method)
     public function index()
     {
-        $meetings = Rapat::query()
+        $user = auth()->user();
+        
+        $query = Rapat::query()
             ->whereIn('status', ['draft', 'terjadwal', 'selesai', 'dibatalkan'])
-            ->with(['notulis', 'partisipanRapats.partisipan']) // Tambahkan eager loading
-            ->get()
+            ->with(['notulis', 'partisipanRapats.partisipan']); // Tambahkan eager loading
+
+            if($user->role === 'notulis') {
+                $query->where('notulis_id', $user->id);
+            }
+
+
+            $meetings = $query->get()
             ->map(function ($r) {
                 return [
                     'id' => $r->id,
@@ -43,6 +52,8 @@ class RapatController extends Controller
                     'location' => $r->location,
                 ];
             });
+
+        
 
         // Ambil SEMUA AKD
         $listAkd = AlatKelengkapanDewan::orderBy('nama')->get(['id', 'nama']);
@@ -461,5 +472,24 @@ class RapatController extends Controller
 
             return back()->withErrors(['error' => 'Terjadi kesalahan saat menghapus rapat: ' . $e->getMessage()]);
         }
+    }
+
+    public function updateUndanganDetails(Request $request, Rapat $rapat): RedirectResponse
+    {
+        if (auth()->user()->role !== 'admin') {
+            return back()->with('error', 'Hanya admin yang boleh melakukan ini.');
+        }
+
+        // --- PERBAIKAN: Validasi 4 kolom baru ---
+        $validated = $request->validate([
+            'nomor_surat_anggota' => ['required', 'string', 'max:255'],
+            'catatan_anggota' => ['nullable', 'string'],
+            'nomor_surat_mitra' => ['required', 'string', 'max:255'],
+            'catatan_mitra' => ['nullable', 'string'],
+        ]);
+
+        $rapat->update($validated);
+
+        return redirect()->back()->with('success', 'Detail undangan tersimpan.');
     }
 }

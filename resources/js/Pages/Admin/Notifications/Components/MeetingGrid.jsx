@@ -2,7 +2,7 @@ import React from 'react';
 import MeetingCard from './MeetingCard';
 import { FaInbox } from 'react-icons/fa';
 
-export default function MeetingGrid({ meetings, loading }) {
+export default function MeetingGrid({ meetings, loading, onSendClick, sendingId }) {
     if (loading) {
         return (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -38,6 +38,8 @@ export default function MeetingGrid({ meetings, loading }) {
                 <MeetingCard
                     key={meeting.id}
                     meeting={meeting}
+                    onSendClick={onSendClick}
+                    sending={sendingId === meeting.id}
                 />
             ))}
         </div>

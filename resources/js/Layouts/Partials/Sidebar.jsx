@@ -3,7 +3,7 @@ import ApplicationLogo from "@/Components/ApplicationLogo";
 import MenuSection from "@/Components/MenuSection";
 import MenuItem from "@/Components/MenuItem";
 
-export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
+export default function Sidebar({ isMobileOpen, sidebarCollapsed, isAdmin, isNotulis }) {
 
     const sidebarClasses = `
         fixed left-0 top-0 h-full bg-white shadow-xl z-50 flex flex-col
@@ -21,7 +21,7 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
                     <div className={`
                             sidebar-brand-icon rounded-xl flex items-center justify-center relative z-10 flex-shrink-0 transition-all duration-300 ${sidebarCollapsed ? 'w-12 h-12' : 'w-14 h-14'}`}>
                         <ApplicationLogo
-                            className={`transition-all duration-300 ${sidebarCollapsed ? 'w-8 h-8' : 'w-10 h-10'}`}/>
+                            className={`transition-all duration-300 ${sidebarCollapsed ? 'w-8 h-8' : 'w-10 h-10'}`} />
                     </div>
                     <div
                         className={`whitespace-nowrap transition-opacity duration-100 ${sidebarCollapsed ? 'opacity-0 hidden' : 'opacity-100'}`}
@@ -36,40 +36,53 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed }) {
             {/* Navigasi Menu */}
             <nav className="flex-1 px-4 py-6 sidebar-scroll overflow-y-auto" role="navigation" aria-label="Menu utama">
 
+
+
                 <MenuSection label="Utama" isCollapsed={sidebarCollapsed}>
                     <MenuItem href={route('dashboard')} active="dashboard" iconName="dashboard" isCollapsed={sidebarCollapsed}>
                         Dashboard
                     </MenuItem>
                 </MenuSection>
+                {isAdmin && (
+                    <MenuSection label="Data Master" isCollapsed={sidebarCollapsed}>
+                        <MenuItem href={route('pengguna.index')} active="pengguna.*" iconName="pengguna" isCollapsed={sidebarCollapsed}>
+                            Kelola Akun
+                        </MenuItem>
+                        <MenuItem href={route('akd.index')} active="akd.*" iconName="akd" isCollapsed={sidebarCollapsed}>
+                            Kelola AKD
+                        </MenuItem>
+                        <MenuItem href={route('anggota.index')} active="anggota.*" iconName="anggota-dewan" isCollapsed={sidebarCollapsed}>
+                            Anggota Dewan
+                        </MenuItem>
+                        <MenuItem href={route('mitra.index')} active="mitra.*" iconName="mitra" isCollapsed={sidebarCollapsed}>
+                            Mitra Eksternal
+                        </MenuItem>
+                    </MenuSection>
+                )}
 
-                <MenuSection label="Data Master" isCollapsed={sidebarCollapsed}>
-                    <MenuItem href={route('pengguna.index')} active="pengguna.*" iconName="pengguna" isCollapsed={sidebarCollapsed}>
-                        Kelola Akun
-                    </MenuItem>
-                    <MenuItem href={route('akd.index')} active="akd.*" iconName="akd" isCollapsed={sidebarCollapsed}>
-                        Kelola AKD
-                    </MenuItem>
-                    <MenuItem href={route('anggota.index')} active="anggota.*" iconName="anggota-dewan" isCollapsed={sidebarCollapsed}>
-                        Anggota Dewan
-                    </MenuItem>
-                    <MenuItem href={route('mitra.index')} active="mitra.*" iconName="mitra" isCollapsed={sidebarCollapsed}>
-                        Mitra Eksternal
-                    </MenuItem>
-                </MenuSection>
-
-                <MenuSection label="Rapat & Agenda" isCollapsed={sidebarCollapsed}>
+                <MenuSection label="Jadwal" isCollapsed={sidebarCollapsed}>
                     <MenuItem href={route('rapat.index')} active="rapat.index" iconName="kelola-jadwal" isCollapsed={sidebarCollapsed}>
                         Jadwal Rapat
                     </MenuItem>
                 </MenuSection>
 
 
-                <MenuSection label="Notifikasi" isCollapsed={sidebarCollapsed}>
-                    <MenuItem href={route('notifications.index')} active="notifications.index" iconName="notifikasi" isCollapsed={sidebarCollapsed}>
-                        Notifikasi Rapat
-                    </MenuItem>
-                </MenuSection>
+                {isAdmin && (
+                    <MenuSection label="Notifikasi" isCollapsed={sidebarCollapsed}>
+                        <MenuItem href={route('notifications.index')} active="notifications.index" iconName="notifikasi" isCollapsed={sidebarCollapsed}>
+                            Notifikasi Rapat
+                        </MenuItem>
+                    </MenuSection>
 
+                )}
+
+                {isNotulis && (
+                    <MenuSection label="Notulensi Rapat" isCollapsed={sidebarCollapsed}>
+                        <MenuItem href={route('notulensi.index')} active="notulensi.index" iconName="notulensi" isCollapsed={sidebarCollapsed}>
+                            Notulensi Rapat
+                        </MenuItem>
+                    </MenuSection>
+                )}
             </nav>
         </aside>
     );

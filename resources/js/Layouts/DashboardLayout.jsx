@@ -51,6 +51,9 @@ export default function DashboardLayout({ header, children }) {
     }
 
 
+    const isAdmin = auth.user.role === 'admin';
+    const isNotulis = auth.user.role === 'notulis';
+
     return (
         <div className="min-h-screen bg-gray-100">
             {/* Toaster Notifikasi */}
@@ -67,6 +70,8 @@ export default function DashboardLayout({ header, children }) {
                 user={auth.user}
                 isMobileOpen={showingNavigationDropdown}
                 sidebarCollapsed={sidebarCollapsed}
+                isAdmin={isAdmin}
+                isNotulis={isNotulis}
             />
 
             {/* Main Content */}

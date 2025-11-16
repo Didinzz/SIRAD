@@ -16,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        $middleware->alias([
+            'role' => App\Http\Middleware\RoleMiddleware::class,
+            'auth' => Illuminate\Auth\Middleware\Authenticate::class,
+            'verified' => Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+        ]);
+
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {

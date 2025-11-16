@@ -148,14 +148,6 @@ class Rapat extends Model
         )->where('partisipan_type', 'App\\Models\\MitraEksternal');
     }
 
-    /**
-     * Relasi ke dokumen rapat.
-     */
-    public function dokumen(): HasMany
-    {
-        return $this->hasMany(RapatDokumen::class, 'rapat_id');
-    }
-
 
     public function scopeStatus($query, string $status)
     {

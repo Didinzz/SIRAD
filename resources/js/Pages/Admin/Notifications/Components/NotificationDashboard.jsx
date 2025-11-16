@@ -5,9 +5,9 @@ import MeetingGrid from './MeetingGrid';
 import Pagination from '@/Components/Pagination';
 import { Toaster } from 'react-hot-toast';
 
-export default function NotificationDashboard({ initialMeetings, initialFilters }) {
-    const { props } = usePage();
-    const [meetings, setMeetings] = useState(initialMeetings?.data || []);
+export default function NotificationDashboard({ initialMeetings, initialFilters, onSendClick, sendingId }) {
+
+
     const [filters, setFilters] = useState({
         search: initialFilters?.search || '',
         status: initialFilters?.status || 'all',
@@ -20,11 +20,6 @@ export default function NotificationDashboard({ initialMeetings, initialFilters 
     const [loading, setLoading] = useState(false);
 
     // Update meetings when props change
-    useEffect(() => {
-        if (props.meetings) {
-            setMeetings(props.meetings.data || []);
-        }
-    }, [props.meetings]);
 
     const applyFilters = (newFilters = null) => {
         const updatedFilters = newFilters || filters;
@@ -63,15 +58,17 @@ export default function NotificationDashboard({ initialMeetings, initialFilters 
                 filters={filters}
                 onFilterChange={handleFilterChange}
                 onReset={resetFilters}
-                resultCount={meetings.length}
+                resultCount={initialMeetings?.data.length || 0}
                 totalCount={initialMeetings?.total || 0}
                 loading={loading}
             />
 
             {/* Meeting Grid */}
             <MeetingGrid
-                meetings={meetings}
+                meetings={initialMeetings?.data || []}
                 loading={loading}
+                onSendClick={onSendClick}
+                sendingId={sendingId}
             />
 
             {/* Pagination */}

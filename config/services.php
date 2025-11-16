@@ -13,6 +13,13 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+        'sender_email' => env('MAIL_FROM_ADDRESS'),
+    ],
+    'fonte' => [
+        'key' => env('FONTE_TOKEN'),
+    ],
 
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
