@@ -58,7 +58,7 @@ class NotificationController extends Controller
             $query->whereMonth('start_at', now()->month);
         }
 
-        $meetings = $query->whereIn('status', ['draft', 'terjadwal'])->orderBy('start_at', 'desc')
+        $meetings = $query->where('status', 'terjadwal')->orderBy('start_at', 'desc')
             ->paginate(9)
             ->withQueryString();
 

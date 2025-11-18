@@ -251,6 +251,7 @@ export default function ModalEditRapat({
     // Filter AKD berdasarkan jenis rapat
     const filterAkdByJenis = (jenis) => {
         const allowedAkd = jenisRapatMapping[jenis];
+        console.log(allowedAkd);
 
         if (allowedAkd === null) {
             setFilteredAkd(alatKelengkapanDewans);

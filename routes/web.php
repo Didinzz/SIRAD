@@ -3,6 +3,8 @@
 use App\Http\Controllers\AKDController;
 use App\Http\Controllers\AnggotaDewanController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\DashboardAdminController;
+use App\Http\Controllers\DashboardNotulisController;
 use App\Http\Controllers\MitraEksternalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotulensiController;
@@ -22,9 +24,7 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
 
 
     Route::middleware('role:admin')->group(function () {
+
+        // ! DASHBOARD
+        Route::get('/dashboard', [DashboardAdminController::class, 'index'])
+            ->name('dashboard.admin');
+
         //! pengguna
         Route::get('/pengguna', [UserController::class, 'index'])->name('pengguna.index');
         Route::post('/pengguna/store', [UserController::class, 'store'])->name('pengguna.store');
@@ -75,17 +80,24 @@ Route::middleware('auth')->group(function () {
 
 
     // !! ====== NOTIFIKASI RAPAT ====== !!
-    Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
-    Route::post('/notifications/send/{rapat}', [NotificationController::class, 'send'])
-        ->name('notifications.send');
+        Route::post('/notifications/send/{rapat}', [NotificationController::class, 'send'])
+            ->name('notifications.send');
 
-    Route::get('/notifications/preview/{rapat}/{tipe}', [NotificationController::class, 'previewPdf'])
-        ->name('notifications.preview');
+        Route::get('/notifications/preview/{rapat}/{tipe}', [NotificationController::class, 'previewPdf'])
+            ->name('notifications.preview');
+
+    });
 
 
     // !! ====== NOTULENSI ====== !!
     Route::middleware('role:notulis')->group(function () {
+        Route::get('/dashboard-notulis', [DashboardNotulisController::class, 'index'])
+            ->name('dashboard.notulis');
+
+        
         Route::get('/notulensi', [NotulensiController::class, 'index'])->name('notulensi.index');
 
         Route::post('/notulensi/{rapat}/upload-document', [NotulensiController::class, 'uploadDocument'])

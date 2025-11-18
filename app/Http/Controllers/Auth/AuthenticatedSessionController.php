@@ -57,8 +57,8 @@ class AuthenticatedSessionController extends Controller
     {
         // Sesuaikan nama route/path jika perlu
         return match ($role) {
-            'admin' => route('dashboard'), // Mengarah ke /admin
-            'notulis' => route('rapat.index'), // Mengarah ke /admin/rapat
+            'admin' => route('dashboard.admin'), // Mengarah ke /admin
+            'notulis' => route('rapat.index'), 
             default => route('dashboard'),
         };
     }

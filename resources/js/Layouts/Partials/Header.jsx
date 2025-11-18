@@ -21,7 +21,7 @@ export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, 
                     </button>
                     <nav aria-label="Breadcrumb">
                         <ol className="flex items-center space-x-2 text-sm">
-                            <li><Link href={route('dashboard')} className="text-gray-500 hover:text-gray-700">Dashboard</Link></li>
+                            <li><Link href={route('dashboard.admin')} className="text-gray-500 hover:text-gray-700">Dashboard</Link></li>
                             {/* Breadcrumb dinamis bisa ditambahkan di sini nanti */}
                         </ol>
                     </nav>
