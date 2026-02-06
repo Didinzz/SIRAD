@@ -21,17 +21,20 @@ class RapatController extends Controller
     public function index()
     {
         $user = auth()->user();
-        
+
+        $canEditEvents = $user->role === 'admin' || $user->role === 'notulis';
+
+
         $query = Rapat::query()
             ->whereIn('status', ['draft', 'terjadwal', 'selesai', 'dibatalkan'])
             ->with(['notulis', 'partisipanRapats.partisipan']); // Tambahkan eager loading
 
-            if($user->role === 'notulis') {
-                $query->where('notulis_id', $user->id);
-            }
+        if ($user->role === 'notulis') {
+            $query->where('notulis_id', $user->id);
+        }
 
 
-            $meetings = $query->get()
+        $meetings = $query->get()
             ->map(function ($r) {
                 return [
                     'id' => $r->id,
@@ -53,7 +56,7 @@ class RapatController extends Controller
                 ];
             });
 
-        
+
 
         // Ambil SEMUA AKD
         $listAkd = AlatKelengkapanDewan::orderBy('nama')->get(['id', 'nama']);
@@ -316,6 +319,7 @@ class RapatController extends Controller
             return redirect()->back()->with('error', 'Anda harus login terlebih dahulu.');
         }
 
+
         if (auth()->user()->role !== 'admin') {
             return redirect()->back()->with('error', 'Anda tidak memiliki izin untuk mengubah jadwal rapat.');
         }
@@ -325,14 +329,16 @@ class RapatController extends Controller
         }
 
         $validated = $request->validate([
-            'start' => 'required|date',
-            'end' => 'nullable|date|after:start',
+            'start_at' => 'required|date',
+            'end_at' => 'nullable|date|after:start',
+        ], [
+            'start_at.required' => 'Waktu mulai harus diisi.',
         ]);
 
         try {
             // 🔥 PASTIKAN: Gunakan timezone yang konsisten
-            $startDate = Carbon::parse($validated['start'])->setTimezone('Asia/Makassar');
-            $endDate = $validated['end'] ? Carbon::parse($validated['end'])->setTimezone('Asia/Makassar') : null;
+            $startDate = Carbon::parse($validated['start_at'])->setTimezone('Asia/Makassar');
+            $endDate = $validated['end_at'] ? Carbon::parse($validated['end_at'])->setTimezone('Asia/Makassar') : null;
 
 
             // Validasi weekend

@@ -4,18 +4,32 @@ import ApplicationLogo from '@/Components/ApplicationLogo';
 import toast, { Toaster } from 'react-hot-toast';
 
 export default function GuestLayout({ children }) {
-    const { flash } = usePage().props;
+    const { flash, errors } = usePage().props;
 
     // Monitor 'flash' message dari Laravel dan tampilkan toast
     useEffect(() => {
-        if (flash && flash.success) {
-            toast.success(flash.success);
+        if (!flash) return;
+
+        if (flash.success) {
+            toast.success(flash.success, { duration: 5000 });
         }
-        if (flash && flash.error) {
-            toast.error(flash.error);
+        if (flash.error) {
+            toast.error(flash.error, { duration: 5000 });
+        }
+        if (flash.info) {
+            toast(flash.info, { duration: 5000 });
         }
 
-    }, [flash]);
+        if (!flash.success) {
+            const keys = Object.keys(errors);
+            if (keys.length > 0) {
+                const firstMsg = errors[keys[0]];
+                const message = Array.isArray(firstMsg) ? firstMsg[0] : firstMsg;
+                toast.error(message ?? 'Periksa kembali input Anda.', { duration: 5000 });
+            }
+        }
+
+    }, [flash?.key]);
 
     return (
         // Terapkan bg-pattern dari app.css

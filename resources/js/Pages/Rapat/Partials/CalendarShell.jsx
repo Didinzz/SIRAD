@@ -1,6 +1,8 @@
-// resources/js/Pages/Rapat/Partials/CalendarShell.jsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction'; // Wajib untuk drag & drop
 import { useCalendarStyles, useForceApplyDisabledStyles } from './Hooks/useCalendarStyles';
 import { useCalendarEventHandlers } from './Hooks/useCalendarEventHandlers';
 import { getEventStyle } from './eventStyles';
@@ -45,41 +47,19 @@ export default function CalendarShell({
         eventsRef.current = events;
     }, [events]);
 
+    // --- 1. LOGIKA PERMISSION ---
+    const isAdmin = auth?.user?.role === 'admin';
+
+    // Fungsi ini hanya untuk cek visual (apakah boleh edit detail)
+    const canEditDetail = useCallback((event) => {
+        const isNotulis = auth?.user?.id === event.extendedProps?.notulis_id;
+        // Admin bisa semua, Notulis bisa miliknya sendiri
+        return isAdmin || isNotulis;
+    }, [auth, isAdmin]);
+
+    // --- 2. HOOKS ---
     useCalendarStyles();
     const { forceApplyDisabledStyles } = useForceApplyDisabledStyles(calendarRef, events);
-
-    const handleEventClick = useCallback((info) => {
-        const event = info.event;
-        const eventData = {
-            id: event.id,
-            title: event.title,
-            start: event.start,
-            end: event.end,
-            extendedProps: event.extendedProps
-        };
-
-        setSelectedEvent(eventData);
-
-        // Gunakan auth dari prop component
-        const isAdmin = auth?.user?.role === 'admin';
-        const isNotulis = auth?.user?.id === event.extendedProps.notulis_id;
-
-
-        if (isAdmin) {
-            setShowEditModal(true);
-        } else {
-            setShowDetailModal(true);
-        }
-    }, [auth]); // Tambahkan auth sebagai dependency
-
-
-    const canEditEvent = useCallback((event) => {
-        const isAdmin = auth?.user?.role === 'admin'; 
-        const isNotulis = auth?.user?.id === event.extendedProps?.notulis_id;
-        const allowedStatus = ['draft', 'terjadwal'].includes(event.extendedProps?.status || event.status);
-
-        return (isAdmin || !isNotulis) && allowedStatus;
-    }, [auth]);
 
     const {
         handleDateClick,
@@ -95,40 +75,48 @@ export default function CalendarShell({
         onEventDrop,
         onDateClick,
         auth,
-        canEditEvent
-        // Hapus onEventClick karena kita handle sendiri
+        // Kirim isAdmin ke hook agar hook tahu aturan mainnya
+        isAdmin: isAdmin,
+        eventsRef
     });
 
-    // Format waktu untuk modal
+    // Helper Format
     const formatTime = (date) => {
         if (!date) return '';
         return date.toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
+            hour: '2-digit', minute: '2-digit', hour12: false
         });
     };
 
-    // Format tanggal untuk modal
     const formatDateForModal = (date) => {
         if (!date) return '';
         return date.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
         });
     };
 
+    // --- 3. HANDLER DRAG & DROP (INTI PERBAIKAN) ---
     const handleEventDrop = (dropInfo) => {
+        // 🛑 CEK 1: Jika BUKAN ADMIN, langsung tolak.
+        if (!isAdmin) {
+            toast.error('Akses Ditolak: Hanya Admin yang dapat memindahkan jadwal.');
+            dropInfo.revert(); // Kembalikan ke posisi semula
+            return; // BERHENTI DI SINI (Modal tidak akan terbuka)
+        }
+
         const { event, oldEvent } = dropInfo;
 
-        if (!canEditEvent(event)) {
-            toast.error('Anda tidak memiliki izin untuk memindahkan rapat ini');
+        // 🛑 CEK 2: Cek Status Rapat
+        const status = event.extendedProps?.status || event.status;
+        if (!['draft', 'terjadwal'].includes(status)) {
+            toast.error(`Rapat ${status} tidak dapat dipindah.`);
             dropInfo.revert();
             return;
         }
 
+        // --- JIKA LOLOS, BARU BUKA MODAL ---
+
+        // Logika Time Preservation
         const originalStartTime = oldEvent ? {
             hours: oldEvent.start.getHours(),
             minutes: oldEvent.start.getMinutes(),
@@ -143,28 +131,17 @@ export default function CalendarShell({
 
         if (originalStartTime) {
             const newStart = new Date(event.start);
-            newStart.setHours(
-                originalStartTime.hours,
-                originalStartTime.minutes,
-                originalStartTime.seconds
-            );
+            newStart.setHours(originalStartTime.hours, originalStartTime.minutes, originalStartTime.seconds);
             event.setStart(newStart);
         }
 
         if (originalEndTime && event.end) {
             const newEnd = new Date(event.end);
-            newEnd.setHours(
-                originalEndTime.hours,
-                originalEndTime.minutes,
-                originalEndTime.seconds
-            );
+            newEnd.setHours(originalEndTime.hours, originalEndTime.minutes, originalEndTime.seconds);
             event.setEnd(newEnd);
         }
 
-        const correctedDropInfo = {
-            ...dropInfo,
-            event: event
-        };
+        const correctedDropInfo = { ...dropInfo, event: event };
 
         const eventData = {
             title: event.title,
@@ -174,6 +151,7 @@ export default function CalendarShell({
             newDate: formatDateForModal(event.start),
         };
 
+        // Buka Modal Konfirmasi (Hanya untuk Admin yang lolos cek di atas)
         setConfirmationModal({
             show: true,
             eventData,
@@ -181,69 +159,70 @@ export default function CalendarShell({
         });
     };
 
+    // --- Handler Update ke Server ---
     const handleEventUpdate = async (dropInfo) => {
-        const { event, oldEvent } = dropInfo;
-
-        if (!canEditEvent(event)) {
-            toast.error('Anda tidak memiliki izin untuk mengubah rapat ini');
-            return false;
-        }
-
-        const eventStatus = event.extendedProps?.status || event.status;
-        if (!['draft', 'terjadwal'].includes(eventStatus)) {
-            toast.error(`Event dengan status '${eventStatus}' tidak dapat dipindah`);
-            return false;
-        }
+        const { event } = dropInfo;
+        // Double check di sisi logic update
+        if (!isAdmin) return false;
 
         try {
             const updateData = {
-                start: event.start.toISOString(),
-                end: event.end ? event.end.toISOString() : null
+                start_at: event.start.toISOString(), // Sesuaikan dengan controller (start_at)
+                end_at: event.end ? event.end.toISOString() : null // Sesuaikan dengan controller (end_at)
             };
 
-
-            // Kirim request ke server menggunakan Inertia
             await router.patch(route('rapat.reschedule', event.id), updateData, {
                 preserveScroll: true,
             });
-
             return true;
         } catch (error) {
-            console.error('Error updating event:', error);
             return false;
         }
     };
 
+    // --- Handler Konfirmasi Modal ---
     const handleConfirmChange = async () => {
         if (!confirmationModal.dropInfo) return;
-
         setIsLoading(true);
-
         try {
-            // Panggil fungsi update event yang sebenarnya
             const success = await handleEventUpdate(confirmationModal.dropInfo);
-
             if (success) {
                 setConfirmationModal({ show: false, eventData: null, dropInfo: null });
             } else {
                 confirmationModal.dropInfo.revert();
-                toast.error('Gagal mengubah jadwal rapat');
+                toast.error('Gagal mengubah jadwal');
             }
         } catch (error) {
-            console.error('Failed to update event:', error);
             confirmationModal.dropInfo.revert();
-            toast.error('Terjadi kesalahan saat mengubah jadwal');
+            toast.error('Terjadi kesalahan');
         } finally {
             setIsLoading(false);
         }
     };
 
     const handleCancelChange = () => {
-        if (confirmationModal.dropInfo) {
-            confirmationModal.dropInfo.revert();
-        }
+        if (confirmationModal.dropInfo) confirmationModal.dropInfo.revert();
         setConfirmationModal({ show: false, eventData: null, dropInfo: null });
     };
+
+    const handleEventClick = useCallback((info) => {
+        const event = info.event;
+        const eventData = {
+            id: event.id,
+            title: event.title,
+            start: event.start,
+            end: event.end,
+            extendedProps: event.extendedProps
+        };
+        setSelectedEvent(eventData);
+
+        // Admin buka Edit, Notulis buka Detail
+        if (isAdmin) {
+            setShowEditModal(true);
+        } else {
+            setShowDetailModal(true);
+        }
+    }, [isAdmin]);
 
     const handleDatesSet = (arg) => {
         setCurrentView(arg.view.type);
@@ -251,6 +230,7 @@ export default function CalendarShell({
         setTimeout(forceApplyDisabledStyles, 100);
     };
 
+    // --- Render Content ---
     const renderEventContent = (info) => {
         const { event } = info;
         const title = event.title || 'No Title';
@@ -263,39 +243,20 @@ export default function CalendarShell({
         const isMonthView = currentView === 'dayGridMonth';
         const style = getEventStyle(status, isMonthView ? 'month' : 'week');
 
-        const canDrag = canEditEvent(event);
-
+        // Visual Cue: Apakah bisa di-drag? (Hanya admin)
+        const canDrag = isAdmin && ['draft', 'terjadwal'].includes(status);
         const cursorStyle = canDrag ? 'move' : 'pointer';
 
         if (isMonthView) {
-            const tooltipText = `${title}\nWaktu: ${startTime} - ${endTime}\nLokasi: ${location}\nStatus: ${status}`;
-
             return (
-                <div
-                    style={style}
-                    className="fc-event-content w-full h-full flex items-center relative group"
-                    title={tooltipText}
-                >
+                <div style={{ ...style, cursor: cursorStyle }} className="fc-event-content w-full h-full flex items-center relative group" title={title}>
                     {title}
-
-                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block z-50">
-                        <div className="bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
-                            <div className="font-semibold">{title}</div>
-                            <div> {startTime} - {endTime}</div>
-                            <div><FaLocationDot /> {location}</div>
-                            <div>Status: {status}</div>
-                            {!canDrag && (
-                                <div className="text-yellow-300">Hanya bisa dilihat</div>
-                            )}
-                        </div>
-                        <div className="w-3 h-3 bg-gray-900 transform rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2"></div>
-                    </div>
                 </div>
             );
         }
 
         return (
-            <div style={style} className="fc-event-content p-1 w-full h-full">
+            <div style={{ ...style, cursor: cursorStyle }} className="fc-event-content p-1 w-full h-full">
                 <div className="font-semibold text-sm leading-tight">{title}</div>
                 <div className="text-xs font-medium text-gray-700 mt-1 flex items-center gap-1">
                     <IoIosTime /> {startTime} - {endTime}
@@ -305,19 +266,13 @@ export default function CalendarShell({
                         <FaLocationDot /> {location}
                     </div>
                 )}
-                <div className="text-[10px] italic opacity-70 capitalize mt-1">
-                    Status: {status}
-                </div>
-                {!canDrag && (
-                    <div className="text-[10px] text-yellow-600 mt-1">
-                        ⚠️ Hanya bisa dilihat
-                    </div>
+                {!canDrag && isAdmin && (
+                    <div className="text-[9px] text-red-700 font-bold mt-1">🔒 Terkunci</div>
                 )}
             </div>
         );
     };
 
-    // Custom calendar config TANPA dayMinHeight
     const customCalendarProps = {
         ...commonCalendarProps,
         height: 800,
@@ -336,20 +291,32 @@ export default function CalendarShell({
                     eventDisplay="block"
                     weekends={false}
                     eventContent={renderEventContent}
-                    editable={editable}
-                    eventClick={handleEventClick} // PERBAIKAN: Gunakan handler kita langsung
-                    eventDrop={handleEventDrop}
-                    eventResize={handleEventResize}
+
+                    // --- PROPERTI KUNCI UNTUK BLOKIR DRAG ---
+                    // Kita aktifkan 'editable' agar Admin bisa drag.
+                    // Namun untuk Notulis, meskipun 'editable=true' (misal default),
+                    // handleEventDrop kita di atas akan langsung memblokirnya.
+                    // Lebih aman lagi jika kita set 'editable' berdasarkan isAdmin.
+                    editable={isAdmin}
+                    droppable={isAdmin}
+                    eventStartEditable={isAdmin}
+                    eventDurationEditable={isAdmin}
+                    // ----------------------------------------
+
+                    eventClick={handleEventClick}
+                    eventDrop={handleEventDrop} // Handler custom kita
+                    eventResize={handleEventResize} // (Dari hook)
                     dateClick={handleDateClick}
                     datesSet={handleDatesSet}
+
                     eventAllow={eventAllow}
                     selectAllow={selectAllow}
+
                     dayCellDidMount={dayCellDidMount}
                     dayHeaderDidMount={dayHeaderDidMount}
                     eventDidMount={eventDidMount}
                     viewDidMount={forceApplyDisabledStyles}
-                    eventStartEditable={true}
-                    eventDurationEditable={false}
+
                     allDayMaintainDuration={true}
                 />
             </div>

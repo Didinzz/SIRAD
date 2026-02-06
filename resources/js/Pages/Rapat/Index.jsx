@@ -61,7 +61,8 @@ export default function RapatIndex({
                         calendarRef={calendarRef}
                         timeZone={timeZone}
                         events={events}
-                        editable={canEditEvents}
+                        // Kita tidak pakai prop 'editable' dari controller lagi
+                        // Kita serahkan ke CalendarShell untuk cek auth.user.role
                         onTitleChange={onTitleChange}
                         auth={auth}
                         notulis={notulis}

@@ -1,11 +1,11 @@
-// resources/js/Pages/Rapat/Partials/eventStyles.jsx
+// resources/js/Pages/Rapat/Partials/eventStyles.js
 
 // Fungsi untuk mendapatkan class name berdasarkan status
 export function getEventClassNames(status) {
     return `fc-event-custom fc-event-${status}`;
 }
 
-// Fungsi untuk mendapatkan style inline (tanpa !important)
+// Fungsi untuk mendapatkan style inline
 export function getEventStyle(status, viewType = 'month') {
     const base = {
         borderRadius: '6px',
@@ -20,7 +20,6 @@ export function getEventStyle(status, viewType = 'month') {
         textOverflow: 'ellipsis',
         whiteSpace: viewType === 'month' ? 'nowrap' : 'normal',
         minHeight: viewType === 'month' ? 'auto' : '60px',
-        cursor: 'pointer',
     };
 
     switch (status) {
@@ -98,7 +97,6 @@ export const calendarStyles = `
         width: 100% !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
-        cursor: pointer !important;
     }
     
     .fc-event-draft {
@@ -124,6 +122,38 @@ export const calendarStyles = `
         border: 1px solid rgba(220, 38, 38, 0.9) !important;
         color: #ffffff !important;
         text-decoration: line-through !important;
+    }
+    
+    /* Style untuk draggable events */
+    .fc-event-draggable {
+        cursor: move !important;
+        transition: transform 0.2s, box-shadow 0.2s !important;
+    }
+    
+    .fc-event-draggable:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    /* Style untuk non-draggable events */
+    .fc-event-non-draggable {
+        cursor: pointer !important;
+        opacity: 0.85 !important;
+    }
+    
+    .fc-event-non-draggable:hover {
+        opacity: 1 !important;
+    }
+    
+    /* Indicator untuk events yang tidak bisa dipindah */
+    .fc-event-non-draggable::after {
+        content: '🔒';
+        position: absolute;
+        top: 2px;
+        right: 4px;
+        font-size: 10px;
+        opacity: 0.6;
+        pointer-events: none;
     }
     
     /* Style untuk +more link */
@@ -155,18 +185,5 @@ export const calendarStyles = `
         padding: 4px 8px !important;
         white-space: normal !important;
         min-height: 60px !important;
-    }
-
-      .fc-event-non-draggable {
-        cursor: not-allowed !important;
-        opacity: 0.7 !important;
-    }
-
-    .fc-event-draft, .fc-event-terjadwal {
-        cursor: move !important;
-    }
-
-    .fc-event-selesai, .fc-event-dibatalkan {
-        cursor: not-allowed !important;
     }
 `;

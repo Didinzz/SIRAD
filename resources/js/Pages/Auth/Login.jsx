@@ -6,81 +6,91 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
-import Modal from '@/Components/Modal'; // Komponen Modal bawaan Breeze
+import Modal from '@/Components/Modal';
 import { FaEnvelope, FaEye, FaEyeSlash, FaLock } from "react-icons/fa";
-
-import toast, { Toaster } from 'react-hot-toast';
 import Spinner from '@/Components/Spinner';
+// Hapus import toast dan Toaster jika tidak digunakan di sini
 
 export default function Login({ status }) {
-    // State untuk modal & password toggle
+    // State UI
     const [forgotModalOpen, setForgotModalOpen] = useState(false);
     const [passwordVisible, setPasswordVisible] = useState(false);
 
-    // Hook 'useForm' dari Inertia. Ini SANGAT PENTING.
-    const { data, setData, post, processing, errors, reset } = useForm({
+    // --- FORM 1: LOGIN ---
+    const loginForm = useForm({
         email: '',
         password: '',
         remember: false,
     });
 
+    // --- FORM 2: LUPA PASSWORD ---
+    const forgotForm = useForm({
+        email: '',
+    });
+
+    // Reset password saat unmount
     useEffect(() => {
-        // Reset password error saat komponen di-unmount
         return () => {
-            reset('password');
+            loginForm.reset('password');
         };
     }, []);
 
-    useEffect(() => {
-     if(errors.email) {
-         toast.error(errors.email);
-     }
-    }, [errors]);
-
-    // Fungsi submit form
-    const submit = (e) => {
+    // Handle Login Submit
+    const submitLogin = (e) => {
         e.preventDefault();
-        post(route('login.store')); // Kirim ke route 'login.store'
+        loginForm.post(route('login'), {
+            onFinish: () => loginForm.reset('password'),
+        });
     };
 
-    // Fungsi submit Lupa Password (Contoh)
+    // Handle Forgot Password Submit
     const submitForgotPassword = (e) => {
         e.preventDefault();
-        // Anda perlu membuat logika/route untuk ini
-        alert('Mengirim tautan reset... (logika belum dibuat)');
-        setForgotModalOpen(false);
+
+        forgotForm.post(route('password.email'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setForgotModalOpen(false);
+                forgotForm.reset(); // Reset form setelah sukses
+                // (Toast sukses ditangani oleh Layout global)
+            },
+            onError: (errors) => {
+                // (Toast error ditangani oleh Layout global)
+            }
+        });
     };
 
-    const isFormValid = data.email.trim() !== '' && data.password.trim() !== '';
+    // Validasi Manual untuk Tombol Login
+    const isLoginFormValid = loginForm.data.email.trim() !== '' && loginForm.data.password.trim() !== '';
 
     return (
         <GuestLayout>
             <Head title="Login" />
 
-            {/* Alert/Status (jika ada, misal dari reset password) */}
             {status && <div className="mb-4 font-medium text-sm text-green-600">{status}</div>}
 
-            <form id="loginForm" onSubmit={submit}>
-                {/* Email Field */}
+            {/* --- FORM LOGIN --- */}
+            <form id="loginForm" onSubmit={submitLogin}>
+
+                {/* Email */}
                 <div className="mb-6">
                     <InputLabel htmlFor="email" value="Email" />
                     <TextInput
                         id="email"
                         type="email"
                         name="email"
-                        value={data.email}
+                        value={loginForm.data.email}
+                        onChange={(e) => loginForm.setData('email', e.target.value)}
                         icon={<FaEnvelope className='text-gray-400' />}
                         placeholder="Masukkan email Anda"
                         autoComplete="username"
                         isFocused={true}
-                        onChange={(e) => setData('email', e.target.value)}
                         required
                     />
-                    {/* Error akan muncul di atas, atau Anda bisa letakkan di sini: */}
-                    {/* <InputError message={errors.email} className="mt-2" /> */}
+                    <InputError message={loginForm.errors.email} className="mt-2" />
                 </div>
 
-                {/* Password Field */}
+                {/* Password */}
                 <div className="mb-6">
                     <InputLabel htmlFor="password" value="Kata Sandi" />
                     <div className="relative">
@@ -88,85 +98,114 @@ export default function Login({ status }) {
                             id="password"
                             type={passwordVisible ? 'text' : 'password'}
                             name="password"
-                            value={data.password}
-                            icon={<FaLock className='text-gray-400' />} // <-- Kirim ikon
+                            value={loginForm.data.password}
+                            onChange={(e) => loginForm.setData('password', e.target.value)}
+                            icon={<FaLock className='text-gray-400' />}
                             placeholder="Masukkan kata sandi"
                             autoComplete="current-password"
-                            onChange={(e) => setData('password', e.target.value)}
                             required
+                            className="pr-10" // Padding kanan agar tidak menabrak ikon mata
                         />
-                        {/* Tombol Toggle Password */}
                         <button
                             type="button"
                             onClick={() => setPasswordVisible(!passwordVisible)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                            aria-label={passwordVisible ? 'Sembunyikan' : 'Tampilkan'}>
-                            {passwordVisible ?
-                                <FaEyeSlash className='text-gray-400' /> :
-                                <FaEye className='text-gray-400' />
-                            }
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5 text-gray-500 hover:text-gray-700"
+                        >
+                            {passwordVisible ? <FaEyeSlash /> : <FaEye />}
                         </button>
                     </div>
+                    <InputError message={loginForm.errors.password} className="mt-2" />
                 </div>
 
-                {/* Remember Me & Lupa Password */}
+                {/* Remember Me & Forgot Password Link */}
                 <div className="flex items-center justify-between mb-6">
                     <label className="flex items-center">
-                        <Checkbox
+                        <Checkbox 
                             name="remember"
-                            checked={data.remember}
-                            onChange={(e) => setData('remember', e.target.checked)}
+                            checked={loginForm.data.remember}
+                            onChange={(e) => loginForm.setData('remember', e.target.checked)}
                         />
                         <span className="ml-2 text-sm text-gray-700">Ingat saya</span>
                     </label>
 
                     <button
                         type="button"
-                        onClick={() => setForgotModalOpen(true)}
-                        className="link-primary text-sm text-esirad hover:text-esirad-dark"
+                        onClick={() => {
+                            setForgotModalOpen(true);
+                            forgotForm.clearErrors(); 
+                            forgotForm.reset(); // Kosongkan input lama
+                        }}
+                        className="text-sm text-esirad hover:text-yellow-600 font-semibold underline decoration-dotted hover:decoration-solid"
                     >
                         Lupa kata sandi?
                     </button>
                 </div>
 
-                {/* Submit Button */}
-                <PrimaryButton className="justify-center w-full" disabled={processing || !isFormValid}>
-                    {processing ? (
-                       <Spinner className='w-4 h-4 border-2' />
+                {/* Login Button */}
+                <PrimaryButton
+                    className="justify-center w-full"
+                    disabled={loginForm.processing || !isLoginFormValid}
+                >
+                    {loginForm.processing ? (
+                        <Spinner className='w-4 h-4 border-2' />
                     ) : (
                         'Masuk'
                     )}
                 </PrimaryButton>
+                <Link href={route('welcome')}> 
+                    <p className='text-right mt-4 text-xs text-esirad hover:text-yellow-600 font-semibold underline decoration-dotted hover:decoration-solid'>Kembali ke halaman utama</p>
+                </Link>
             </form>
 
-            {/* Modal Lupa Password */}
+            {/* --- MODAL LUPA PASSWORD --- */}
             <Modal show={forgotModalOpen} onClose={() => setForgotModalOpen(false)}>
-                <form id="forgotForm" onSubmit={submitForgotPassword} className="p-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Lupa Kata Sandi</h3>
-                    <p className="text-gray-600 mb-6">Masukkan email Anda untuk menerima tautan reset kata sandi.</p>
+                <form onSubmit={submitForgotPassword} className="p-6">
+                    <h3 className="text-lg font-bold text-gray-900 mb-2">Lupa Kata Sandi?</h3>
+                    <p className="text-sm text-gray-600 mb-6">
+                        Jangan khawatir. Masukkan email Anda di bawah ini dan kami akan mengirimkan tautan untuk mereset kata sandi Anda.
+                    </p>
 
-                    <div className="mb-4">
-                        <InputLabel htmlFor="forgotEmail" value="Email" />
+                    <div className="mb-6">
+                        <InputLabel htmlFor="forgotEmail" value="Email Terdaftar" />
                         <TextInput
                             id="forgotEmail"
                             type="email"
+                            // Gunakan forgotForm
+                            value={forgotForm.data.email}
+                            onChange={(e) => forgotForm.setData('email', e.target.value)}
                             icon={<FaEnvelope className='text-gray-400' />}
                             className="mt-1 block w-full"
-                            placeholder="Masukkan email Anda"
+                            placeholder="contoh@email.com"
                             required
+                            isFocused={forgotModalOpen} // Fokus otomatis saat modal buka
                         />
+                        <InputError message={forgotForm.errors.email} className="mt-2" />
                     </div>
 
-                    <div className="flex space-x-3 mt-6">
+                    <div className="flex gap-3 justify-end">
                         <button
                             type="button"
                             onClick={() => setForgotModalOpen(false)}
-                            className="flex-1 h-12 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50"
+                            className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors"
+                            disabled={forgotForm.processing}
                         >
                             Batal
                         </button>
-                        <PrimaryButton type="submit" className="flex-1 justify-center w-full">
-                            Kirim Tautan
+
+                        <PrimaryButton
+                            type="submit"
+                            // Disabled jika kosong ATAU sedang processing
+                            disabled={forgotForm.processing || !forgotForm.data.email}
+                            className="px-4 py-2"
+                        >
+                            {/* --- LOADING SPINNER DI SINI --- */}
+                            {forgotForm.processing ? (
+                                <div className="flex items-center gap-2">
+                                    <Spinner className="w-3 h-3 border-2" />
+                                </div>
+                            ) : (
+                                'Kirim'
+                            )}
                         </PrimaryButton>
                     </div>
                 </form>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Jobs\SendResetPasswordJob;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -86,5 +87,11 @@ class User extends Authenticatable
     public function scopeWithAlatKelengkapanDewanInfo($query) // Anda bisa ganti nama scope ini
     {
         return $query->with('alatKelengkapanDewan:id,nama');
+    }
+
+    public function sendPasswordResetNotification($token)
+    {
+        // Alih-alih menggunakan notifikasi default, kita lempar ke Job Antrian
+        SendResetPasswordJob::dispatch($this, $token);
     }
 }

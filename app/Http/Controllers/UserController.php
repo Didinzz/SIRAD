@@ -42,7 +42,7 @@ class UserController extends Controller
         // 1) Validasi
         $validated = $request->validate(
             [
-                'namee' => ['required', 'string', 'max:255'],
+                'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255', 'unique:users,email'],
                 'phone' => ['required', 'string', 'max:30'],
                 'nip' => ['required', 'string', 'max:50', 'unique:users,nip'],
@@ -53,7 +53,7 @@ class UserController extends Controller
             ],
             [
                 'alat_kelengkapan_dewan_id.required_if' => 'Alat kelengkapan dewan wajib diisi jika role adalah Notulis.',
-                'namee.required' => 'Nama wajib diisi',
+                'name.required' => 'Nama wajib diisi',
                 'email.required' => 'Email wajib diisi',
                 'email.unique' => 'Email sudah terdaftar',
                 'nip.required' => 'NIP wajib diisi',

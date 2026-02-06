@@ -34,15 +34,20 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // 1. Validasi dengan Pesan Bahasa Indonesia
         $request->validate([
             'token' => 'required',
             'email' => 'required|email',
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'password.min' => 'Kata sandi minimal harus 8 karakter.',
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
+        // 2. Proses Reset Password
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request) {
@@ -55,15 +60,25 @@ class NewPasswordController extends Controller
             }
         );
 
-        // If the password was successfully reset, we will redirect the user back to
-        // the application's home authenticated view. If there is an error we can
-        // redirect them back to where they came from with their error message.
+        // 3. Jika SUKSES
         if ($status == Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('status', __($status));
+            // Gunakan 'success' agar ditangkap oleh Toast di GuestLayout
+            return redirect()->route('login')
+                ->with('success', 'Kata sandi berhasil diperbarui! Silakan login.');
         }
 
+        // 4. Jika GAGAL (Terjemahkan Error ke Indonesia)
+        // Kita ubah status error bawaan Laravel menjadi pesan yang jelas
+        $errorMessage = match ($status) {
+            Password::INVALID_USER => "Kami tidak dapat menemukan pengguna dengan alamat email tersebut.",
+            Password::INVALID_TOKEN => "Token reset password tidak valid atau sudah kadaluwarsa.",
+            Password::RESET_THROTTLED => "Terlalu banyak percobaan. Harap tunggu beberapa saat.",
+            default => "Gagal mereset kata sandi. Silakan coba lagi.",
+        };
+
+        // Lempar error validasi (ini akan memicu Toast Error di GuestLayout Anda)
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            'email' => [$errorMessage],
         ]);
     }
 }

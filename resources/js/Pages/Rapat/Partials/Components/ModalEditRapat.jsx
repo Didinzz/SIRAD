@@ -280,10 +280,10 @@ export default function ModalEditRapat({
         data.peserta_groups.forEach((group, index) => {
             if (group.alat_kelengkapan_dewan_id) {
                 newFilteredAnggota[index] = anggotaDewans.filter(
-                    anggota => anggota.alat_kelengkapan_dewan_id === parseInt(group.alat_kelengkapan_dewan_id)
+                    anggota => anggota.alat_kelengkapan_dewan_id === String(group.alat_kelengkapan_dewan_id)
                 );
                 newFilteredMitra[index] = mitraEksternals.filter(
-                    mitra => mitra.alat_kelengkapan_dewan_id === parseInt(group.alat_kelengkapan_dewan_id)
+                    mitra => mitra.alat_kelengkapan_dewan_id === String(group.alat_kelengkapan_dewan_id)
                 );
             } else {
                 newFilteredAnggota[index] = [];

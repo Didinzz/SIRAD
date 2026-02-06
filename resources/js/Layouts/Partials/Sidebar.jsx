@@ -17,7 +17,7 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed, isAdmin, isNot
         <aside id="sidebar" className={sidebarClasses}>
             {/* Header Sidebar */}
             <div className="sidebar-header p-6 relative z-10 flex-shrink-0 overflow-hidden">
-                <Link href={isAdmin ? route('dashboard.admin') : route('dashboard.notulis')} className="flex items-center space-x-4">
+                <Link href={route('welcome')} className="flex items-center space-x-4">
                     <div className={`
                             sidebar-brand-icon rounded-xl flex items-center justify-center relative z-10 flex-shrink-0 transition-all duration-300 ${sidebarCollapsed ? 'w-12 h-12' : 'w-14 h-14'}`}>
                         <ApplicationLogo
