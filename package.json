@@ -34,6 +34,7 @@
         "echarts-for-react": "^3.0.5",
         "flatpickr": "^4.6.13",
         "motion": "^12.34.0",
+        "qrcode.react": "^4.2.0",
         "react-flatpickr": "^4.0.11",
         "react-hot-toast": "^2.6.0",
         "react-icons": "^5.5.0",

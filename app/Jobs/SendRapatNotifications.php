@@ -53,22 +53,26 @@ class SendRapatNotifications implements ShouldQueue
         $this->signerData = empty($signerData) ? ['type' => 'ketua'] : $signerData;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        // 1. Muat relasi
+        // 1. Persiapan Data
         $this->rapat->load(['akdDiundang', 'anggotaDiundang', 'mitraDiundang', 'notulis']);
         $penerima = $this->getPenerima();
         $totalRecipients = $penerima['anggota']->count() + $penerima['mitra']->count() + ($penerima['notulis'] ? 1 : 0);
 
-        // 2. Config API
         $apikeyBrevo = config('services.brevo.key');
         $tokenFonte = config('services.fonte.key');
         $sender = ['name' => config('app.name'), 'email' => config('services.brevo.sender_email')];
 
-        // 3. Log Awal
+        $successCount = 0;
+        $failedCount = 0;
+
+        // Array penampung path file
+        $filesToClean = [];
+
+        $daftarNamaMitra = $penerima['mitra']->pluck('nama_mitra');
+
+        // Log Awal
         $this->log = NotificationLog::create([
             'rapat_id' => $this->rapat->id,
             'type' => $this->tipeNotifikasi,
@@ -80,28 +84,19 @@ class SendRapatNotifications implements ShouldQueue
             'total_recipients' => $totalRecipients,
             'sent_at' => now(),
             'sent_by' => $this->pengirim->id,
-            'notes' => 'Proses pengiriman dimulai...'
+            'notes' => 'Memulai proses...'
         ]);
 
-        if (!$apikeyBrevo || !$tokenFonte || !$sender['email']) {
-            throw new \Exception('Konfigurasi BREVO_API_KEY, FONTE_TOKEN, atau MAIL_FROM_ADDRESS tidak diatur.');
-        }
-
-        $successCount = 0;
-        $failedCount = 0;
-        $filesToClean = [];
-        $daftarNamaMitra = $penerima['mitra']->pluck('nama_mitra');
-
         try {
-            // --- 5. Kirim ke Anggota Dewan ---
+            // --- 5. ANGGOTA DEWAN (Hapus File) ---
             if (in_array($this->tipeNotifikasi, ['all', 'participants'])) {
                 foreach ($penerima['anggota'] as $anggota) {
-                    $file = null;
                     try {
                         $file = $this->generatePublicPdf('anggota', $anggota);
+
+                        // [PERUBAHAN] Masukkan ke antrian hapus
                         $filesToClean[] = $file['local_path'];
 
-                        // Kirim Email
                         $this->sendToBrevo($apikeyBrevo, [
                             'sender' => $sender,
                             'to' => [['email' => $anggota->email, 'name' => $anggota->nama]],
@@ -110,96 +105,101 @@ class SendRapatNotifications implements ShouldQueue
                             'attachment' => [['content' => $file['base64'], 'name' => 'Undangan.pdf']]
                         ]);
 
-                        // Kirim WA
-                        $pesanWA = $this->generateTextContent('anggota', $anggota);
-                        $this->sendToFonte($tokenFonte, $anggota->kontak, $pesanWA, null);
-
+                        $this->sendToFonte($tokenFonte, $anggota->kontak, $this->generateTextContent('anggota', $anggota), null);
                         $successCount++;
                     } catch (Throwable $e) {
-                        Log::error("Gagal kirim notif Anggota {$anggota->id}: " . $e->getMessage());
+                        Log::error("Gagal Anggota {$anggota->id}: " . $e->getMessage());
                         $failedCount++;
                     }
                 }
             }
 
-            // --- 6. Kirim ke Mitra ---
+            // --- 6. MITRA (JANGAN HAPUS FILE) ---
             if (in_array($this->tipeNotifikasi, ['all', 'participants']) && $penerima['mitra']->count() > 0) {
-                $fileMitra = null;
                 try {
-                    // Generate 1 PDF untuk semua mitra (General)
                     $fileMitra = $this->generatePublicPdf('mitra', $penerima['mitra']->first(), $daftarNamaMitra);
 
-                    // Pesan WA Generik
+                    // [PENTING] Jangan masukkan ke $filesToClean[] agar file Mitra TETAP ADA.
+                    // $filesToClean[] = $fileMitra['local_path']; <--- INI SAYA KOMENTARI
+
                     $pesanWA = $this->generateTextContent('mitra', null, $daftarNamaMitra, $fileMitra['url']);
 
                     foreach ($penerima['mitra'] as $mitra) {
                         try {
-                            // Kirim WA
                             $this->sendToFonte($tokenFonte, $mitra->kontak, $pesanWA, $fileMitra['url']);
-
-                            // [OPSIONAL] Jika ingin kirim EMAIL ke Mitra juga:
-                            /*
-                            $this->sendToBrevo($apikeyBrevo, [
-                                'sender' => $sender,
-                                'to' => [['email' => $mitra->email, 'name' => $mitra->nama_mitra]], // Pastikan ada kolom email
-                                'subject' => 'Undangan Rapat Mitra: ' . $this->rapat->title,
-                                'htmlContent' => $this->generateHtmlContent('mitra', $mitra),
-                                'attachment' => [['content' => $fileMitra['base64'], 'name' => 'Undangan-Mitra.pdf']]
-                            ]);
-                            */
-
                             $successCount++;
                         } catch (Throwable $e) {
-                            Log::error("Gagal kirim notif Mitra {$mitra->id}: " . $e->getMessage());
+                            Log::error("Gagal Mitra {$mitra->id}: " . $e->getMessage());
                             $failedCount++;
                         }
                     }
                 } catch (Throwable $e) {
-                    Log::error("Gagal generate PDF Mitra: " . $e->getMessage());
+                    Log::error("Gagal PDF Mitra: " . $e->getMessage());
                     $failedCount += $penerima['mitra']->count();
                 }
             }
 
-            // --- 7. Kirim ke Notulis ---
+            // --- 7. NOTULIS (Hapus File) ---
             if (in_array($this->tipeNotifikasi, ['all', 'notulis']) && $penerima['notulis']) {
                 $notulis = $penerima['notulis'];
-                $file = null;
                 try {
-                    $file = $this->generatePublicPdf('notulis', $notulis);
-                    $filesToClean[] = $file['local_path'];
+                    $fileNotulis = $this->generatePublicPdf('notulis', $notulis);
 
-                    // Kirim Email
+                    // [PERUBAHAN] Masukkan ke antrian hapus
+                    $filesToClean[] = $fileNotulis['local_path'];
+
                     $this->sendToBrevo($apikeyBrevo, [
                         'sender' => $sender,
                         'to' => [['email' => $notulis->email, 'name' => $notulis->name]],
                         'subject' => 'Penugasan Notulensi: ' . $this->rapat->title,
                         'htmlContent' => $this->generateHtmlContent('notulis', $notulis),
-                        'attachment' => [['content' => $file['base64'], 'name' => 'Tugas-Notulensi.pdf']]
+                        'attachment' => [['content' => $fileNotulis['base64'], 'name' => 'Tugas-Notulensi.pdf']]
                     ]);
 
-                    // Kirim WA
-                    $pesanWA = $this->generateTextContent('notulis', $notulis);
-                    $this->sendToFonte($tokenFonte, $notulis->phone, $pesanWA, null);
-
+                    $this->sendToFonte($tokenFonte, $notulis->phone ?? $notulis->kontak, $this->generateTextContent('notulis', $notulis), null);
                     $successCount++;
                 } catch (Throwable $e) {
-                    Log::error("Gagal kirim notif Notulis {$notulis->id}: " . $e->getMessage());
+                    Log::error("Gagal Notulis: " . $e->getMessage());
                     $failedCount++;
                 }
             }
 
-            // 8. Update Log Selesai
             $this->log->update([
                 'success_count' => $successCount,
                 'failed_count' => $failedCount,
-                'notes' => 'Pengiriman selesai.'
+                'notes' => 'Selesai.'
             ]);
 
         } catch (Throwable $e) {
             throw $e;
         } finally {
-            // 9. Bersihkan File
-            // Storage::disk('public')->delete(array_unique($filesToClean));
+            // [PERUBAHAN BESAR] LOGIKA PENGHAPUSAN HARD DELETE
+            if (!empty($filesToClean)) {
+                // Hapus duplikat dulu
+                $uniqueFiles = array_unique($filesToClean);
+
+                Log::info('Memulai pembersihan file sementara...', $uniqueFiles);
+
+                foreach ($uniqueFiles as $path) {
+                    // Kita cari lokasi absolut file di server
+                    // Asumsi file ada di storage/app/public/undangan/...
+                    $fullPath = storage_path("app/public/{$path}");
+
+                    if (file_exists($fullPath)) {
+                        // Pakai fungsi unlink PHP Native (Lebih galak daripada Storage::delete)
+                        unlink($fullPath);
+                        Log::info("File dihapus: {$fullPath}");
+                    } else {
+                        // Jika tidak ketemu pakai full path, coba pakai Storage facade sebagai fallback
+                        if (Storage::disk('public')->exists($path)) {
+                            Storage::disk('public')->delete($path);
+                            Log::info("File dihapus via Storage Facade: {$path}");
+                        } else {
+                            Log::warning("Gagal menghapus, file tidak ditemukan: {$path} atau {$fullPath}");
+                        }
+                    }
+                }
+            }
         }
     }
 

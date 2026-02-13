@@ -1,3 +1,5 @@
+@use('SimpleSoftwareIO\QrCode\Facades\QrCode')
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -313,31 +315,28 @@
             </p>
         </div>
 
+        {{-- Cari bagian .sign-section dan ganti isinya menjadi seperti ini --}}
         <div class="sign-section">
             <table class="sign-table">
                 <tr>
                     <td style="width:60%"></td>
                     <td style="width:40%; text-align:center;">
                         Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}<br>
-                        @switch($signer_type ?? 'ketua')
-                            @case('wakil_1')
-                                <span>Wakil Ketua I</span><br><br><br>
-                                <span class="sign-name">Rivai Bukusu</span>
-                                <span class="sign-nip">NIP. 19650412198903 1 001</span>
-                            @break
+                        {{-- Ambil Jabatan dari Config --}}
+                        <span
+                            style="font-weight: bold;">{{ strtoupper(config('signers.' . ($signer_type ?? 'ketua') . '.jabatan')) }}</span><br>
 
-                            @case('wakil_2')
-                                <span>Wakil Ketua II</span><br><br><br>
-                                <span class="sign-name">Lola Junus</span>
-                                <span class="sign-nip">NIP. 19650412198903 1 001</span>
-                            @break
+                        {{-- QR CODE --}}
+                        <div style="margin: 4px 0;">
+                            <img src="data:image/svg+xml;base64, {!! base64_encode(
+                                QrCode::format('svg')->size(85)->margin(0)->generate(route('verifikasi.cek', $rapat->qr_code_hash)),
+                            ) !!} ">
+                        </div>
 
-                            @default
-                                <span>Sekretariat DPRD Kota Gorontalo</span><br><br><br>
-                                <span class="sign-name">Hi. N.R Monoarfa, SE. MH</span>
-                                <span class="sign-nip">NIP. 19800105200312 1 007</span>
-                        @endswitch
-
+                        {{-- Ambil Nama & NIP dari Config --}}
+                        <span class="sign-name">{{ config('signers.' . ($signer_type ?? 'ketua') . '.name') }}</span>
+                        <span class="sign-nip">NIP.
+                            {{ config('signers.' . ($signer_type ?? 'ketua') . '.nip') }}</span>
                     </td>
                 </tr>
             </table>

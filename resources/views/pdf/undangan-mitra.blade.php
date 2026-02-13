@@ -1,3 +1,5 @@
+@use('SimpleSoftwareIO\QrCode\Facades\QrCode')
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -335,25 +337,23 @@
         <div class="sign-section">
             <table class="sign-table">
                 <tr>
-                    <td style="width:60%"></td>
-                    <td style="width:60%; text-align:center; font-weight: bold;">
-                        DEWAN PERWAKILAN RAKYAT DEARAH <br /> KOTA GORONTALO<br />
-                        @switch($signer_type)
-                            @case('wakil_1')
-                                <span>WAKIL KETUA I</span>
-                                <span class="sign-name">RIVAI BUKUSU</span>
-                            @break
+                    <td style="width:50%"></td>
+                    <td style="width:50%; text-align:center;">
+                        Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}<br>
+                        <span style="font-weight: bold;">DEWAN PERWAKILAN RAKYAT DAERAH<br>KOTA GORONTALO</span><br>
+                        <span
+                            style="font-weight: bold;">{{ strtoupper(config('signers.' . ($signer_type ?? 'ketua') . '.jabatan')) }}</span><br>
 
-                            @case('wakil_2')
-                                <span>WAKIL KETUA II</span>
-                                <span class="sign-name">LOLA JUNUS</span>
-                            @break
+                        {{-- QR CODE --}}
+                        <div style="margin: 4px 0;">
+                            <img src="data:image/svg+xml;base64, {!! base64_encode(
+                                QrCode::format('svg')->size(85)->margin(0)->generate(route('verifikasi.cek', $rapat->qr_code_hash)),
+                            ) !!} ">
+                        </div>
 
-                            @default
-                                <span>KETUA</span>
-                                asdfasdfadfa
-                                <span class="sign-name">IRWAN HUNAWA, S.AP</span>
-                        @endswitch
+                        <span class="sign-name">{{ config('signers.' . ($signer_type ?? 'ketua') . '.name') }}</span>
+                        <span class="sign-nip">NIP.
+                            {{ config('signers.' . ($signer_type ?? 'ketua') . '.nip') }}</span>
                     </td>
                 </tr>
             </table>

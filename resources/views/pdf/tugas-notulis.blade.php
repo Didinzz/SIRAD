@@ -1,3 +1,5 @@
+@use('SimpleSoftwareIO\QrCode\Facades\QrCode')
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -343,9 +345,17 @@
                     <td style="width:60%"></td>
                     <td style="width:40%; text-align:center;">
                         Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}<br>
-                        Sekretaris DPRD Kota Gorontalo<br><br><br>
-                        <span class="sign-name">Hi. N.R Monoarfa, SE. MH</span>
-                        <span class="sign-nip">NIP. 19800105200312 1 007</span>
+                        {{ strtoupper(config('signers.sekwan.jabatan')) }}<br>
+
+                        {{-- QR CODE --}}
+                        <div style="margin: 4px 0;">
+                            <img src="data:image/svg+xml;base64, {!! base64_encode(
+                                QrCode::format('svg')->size(80)->margin(0)->generate(route('verifikasi.cek', $rapat->qr_code_hash)),
+                            ) !!} ">
+                        </div>
+
+                        <span class="sign-name">{{ config('signers.sekwan.name') }}</span>
+                        <span class="sign-nip">NIP. {{ config('signers.sekwan.nip') }}</span>
                     </td>
                 </tr>
             </table>

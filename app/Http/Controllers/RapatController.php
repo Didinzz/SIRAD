@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class RapatController extends Controller
@@ -366,7 +367,9 @@ class RapatController extends Controller
             'signer_type' => ['required', 'in:ketua,wakil_1,wakil_2'],
         ]);
 
-
+        if(empty($rapat->qr_code_hash)){
+            $validated['qr_code_hash'] = Str::random(64);
+        }
 
         $rapat->update($validated);
 
