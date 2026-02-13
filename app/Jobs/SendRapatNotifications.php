@@ -24,8 +24,8 @@ use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\View;
-use Throwable;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SendRapatNotifications implements ShouldQueue
 {
@@ -36,14 +36,21 @@ class SendRapatNotifications implements ShouldQueue
     protected string $tipeNotifikasi;
     protected ?NotificationLog $log = null;
 
+    // [PENTING] Properti untuk menyimpan data penandatangan
+    protected array $signerData;
+
     /**
      * Create a new job instance.
      */
-    public function __construct(Rapat $rapat, User $pengirim, string $tipeNotifikasi = 'all')
+    public function __construct(Rapat $rapat, User $pengirim, string $tipeNotifikasi = 'all', array $signerData = [])
     {
         $this->rapat = $rapat;
         $this->pengirim = $pengirim;
         $this->tipeNotifikasi = $tipeNotifikasi;
+
+        // Simpan data signer. Jika kosong, default ke 'ketua'
+        // Ini memastikan data dari Controller tersimpan di Job
+        $this->signerData = empty($signerData) ? ['type' => 'ketua'] : $signerData;
     }
 
     /**
@@ -51,17 +58,17 @@ class SendRapatNotifications implements ShouldQueue
      */
     public function handle(): void
     {
-        // 1. Muat relasi & Tentukan penerima
+        // 1. Muat relasi
         $this->rapat->load(['akdDiundang', 'anggotaDiundang', 'mitraDiundang', 'notulis']);
         $penerima = $this->getPenerima();
         $totalRecipients = $penerima['anggota']->count() + $penerima['mitra']->count() + ($penerima['notulis'] ? 1 : 0);
 
-        // 2. Ambil Kunci API dan Pengirim (sesuai permintaan Anda)
+        // 2. Config API
         $apikeyBrevo = config('services.brevo.key');
         $tokenFonte = config('services.fonte.key');
         $sender = ['name' => config('app.name'), 'email' => config('services.brevo.sender_email')];
 
-        // 3. Buat Log Awal
+        // 3. Log Awal
         $this->log = NotificationLog::create([
             'rapat_id' => $this->rapat->id,
             'type' => $this->tipeNotifikasi,
@@ -76,26 +83,25 @@ class SendRapatNotifications implements ShouldQueue
             'notes' => 'Proses pengiriman dimulai...'
         ]);
 
-        // 4. Cek API Key
         if (!$apikeyBrevo || !$tokenFonte || !$sender['email']) {
             throw new \Exception('Konfigurasi BREVO_API_KEY, FONTE_TOKEN, atau MAIL_FROM_ADDRESS tidak diatur.');
         }
 
         $successCount = 0;
         $failedCount = 0;
-        $filesToClean = []; // Menyimpan PDF sementara (Anggota & Notulis)
+        $filesToClean = [];
         $daftarNamaMitra = $penerima['mitra']->pluck('nama_mitra');
 
         try {
-            // --- 5. Kirim ke Anggota Dewan (Email + WA Teks) ---
+            // --- 5. Kirim ke Anggota Dewan ---
             if (in_array($this->tipeNotifikasi, ['all', 'participants'])) {
                 foreach ($penerima['anggota'] as $anggota) {
                     $file = null;
                     try {
                         $file = $this->generatePublicPdf('anggota', $anggota);
-                        $filesToClean[] = $file['local_path']; // Catat untuk dihapus
+                        $filesToClean[] = $file['local_path'];
 
-                        // Kirim Email via Brevo (dengan PDF)
+                        // Kirim Email
                         $this->sendToBrevo($apikeyBrevo, [
                             'sender' => $sender,
                             'to' => [['email' => $anggota->email, 'name' => $anggota->nama]],
@@ -104,9 +110,9 @@ class SendRapatNotifications implements ShouldQueue
                             'attachment' => [['content' => $file['base64'], 'name' => 'Undangan.pdf']]
                         ]);
 
-                        // Kirim WA via Fonte (Hanya Teks "Cek Email")
+                        // Kirim WA
                         $pesanWA = $this->generateTextContent('anggota', $anggota);
-                        $this->sendToFonte($tokenFonte, $anggota->kontak, $pesanWA, null); // Kirim tanpa URL
+                        $this->sendToFonte($tokenFonte, $anggota->kontak, $pesanWA, null);
 
                         $successCount++;
                     } catch (Throwable $e) {
@@ -116,21 +122,32 @@ class SendRapatNotifications implements ShouldQueue
                 }
             }
 
-            // --- 6. Kirim ke Mitra (Hanya WA Teks + Lampiran URL) ---
+            // --- 6. Kirim ke Mitra ---
             if (in_array($this->tipeNotifikasi, ['all', 'participants']) && $penerima['mitra']->count() > 0) {
                 $fileMitra = null;
                 try {
-                    // Generate 1 PDF publik untuk SEMUA mitra
+                    // Generate 1 PDF untuk semua mitra (General)
                     $fileMitra = $this->generatePublicPdf('mitra', $penerima['mitra']->first(), $daftarNamaMitra);
-                    // PENTING: JANGAN tambahkan $fileMitra['local_path'] ke $filesToClean
 
-                    // Buat 1 pesan WA generik (dengan fallback URL)
+                    // Pesan WA Generik
                     $pesanWA = $this->generateTextContent('mitra', null, $daftarNamaMitra, $fileMitra['url']);
 
                     foreach ($penerima['mitra'] as $mitra) {
                         try {
-                            // Kirim WA via Fonte (Teks + URL Lampiran)
+                            // Kirim WA
                             $this->sendToFonte($tokenFonte, $mitra->kontak, $pesanWA, $fileMitra['url']);
+
+                            // [OPSIONAL] Jika ingin kirim EMAIL ke Mitra juga:
+                            /*
+                            $this->sendToBrevo($apikeyBrevo, [
+                                'sender' => $sender,
+                                'to' => [['email' => $mitra->email, 'name' => $mitra->nama_mitra]], // Pastikan ada kolom email
+                                'subject' => 'Undangan Rapat Mitra: ' . $this->rapat->title,
+                                'htmlContent' => $this->generateHtmlContent('mitra', $mitra),
+                                'attachment' => [['content' => $fileMitra['base64'], 'name' => 'Undangan-Mitra.pdf']]
+                            ]);
+                            */
+
                             $successCount++;
                         } catch (Throwable $e) {
                             Log::error("Gagal kirim notif Mitra {$mitra->id}: " . $e->getMessage());
@@ -143,13 +160,13 @@ class SendRapatNotifications implements ShouldQueue
                 }
             }
 
-            // --- 7. Kirim ke Notulis (Email + WA Teks) ---
+            // --- 7. Kirim ke Notulis ---
             if (in_array($this->tipeNotifikasi, ['all', 'notulis']) && $penerima['notulis']) {
                 $notulis = $penerima['notulis'];
                 $file = null;
                 try {
                     $file = $this->generatePublicPdf('notulis', $notulis);
-                    $filesToClean[] = $file['local_path']; // Catat untuk dihapus
+                    $filesToClean[] = $file['local_path'];
 
                     // Kirim Email
                     $this->sendToBrevo($apikeyBrevo, [
@@ -162,7 +179,7 @@ class SendRapatNotifications implements ShouldQueue
 
                     // Kirim WA
                     $pesanWA = $this->generateTextContent('notulis', $notulis);
-                    $this->sendToFonte($tokenFonte, $notulis->phone, $pesanWA, null); // Kirim tanpa URL
+                    $this->sendToFonte($tokenFonte, $notulis->phone, $pesanWA, null);
 
                     $successCount++;
                 } catch (Throwable $e) {
@@ -179,20 +196,16 @@ class SendRapatNotifications implements ShouldQueue
             ]);
 
         } catch (Throwable $e) {
-            throw $e; // Lempar agar method failed() menangani
+            throw $e;
         } finally {
-            // --- 9. HAPUS PDF SEMENTARA (HANYA Anggota & Notulis) ---
-            Storage::disk('public')->delete(array_unique($filesToClean));
-            Log::info("Job [{$this->log->id}]: Membersihkan " . count($filesToClean) . " file PDF sementara.");
+            // 9. Bersihkan File
+            // Storage::disk('public')->delete(array_unique($filesToClean));
         }
     }
 
-    /**
-     * Handle kegagalan total job
-     */
     public function failed(Throwable $exception): void
     {
-        Log::critical('JOB FAILED: SendRapatNotifications', ['rapat_id' => $this->rapat->id, 'error' => $exception->getMessage()]);
+        Log::critical('JOB FAILED', ['error' => $exception->getMessage()]);
         if ($this->log) {
             $this->log->update([
                 'notes' => 'Job Gagal Total: ' . $exception->getMessage(),
@@ -206,9 +219,6 @@ class SendRapatNotifications implements ShouldQueue
      * =========================================================================
      */
 
-    /**
-     * Mengambil daftar unik penerima
-     */
     private function getPenerima(): array
     {
         $anggotaPerorangan = $this->rapat->anggotaDiundang;
@@ -226,36 +236,35 @@ class SendRapatNotifications implements ShouldQueue
         ];
     }
 
-    /**
-     * Generate PDF, simpan ke 'public', dan return (path, url, base64)
-     */
     private function generatePublicPdf(string $tipe, Model $penerima, Collection $dataTambahan = null): array
     {
         $rapat = $this->rapat;
-        $data = ['rapat' => $rapat, 'tipePenerima' => $tipe];
 
-        // Tentukan nama file
+        // [PENTING] Kirim data signer ke View PDF
+        $data = [
+            'rapat' => $rapat,
+            'tipePenerima' => $tipe,
+            'signer_type' => $this->signerData['type']
+        ];
+
         $fileName = '';
         if ($tipe === 'mitra') {
-            // Generik dan stabil untuk semua mitra di rapat ini
             $fileName = "undangan-mitra-{$rapat->id}.pdf";
         } else {
-            // Unik untuk setiap anggota/notulis agar tidak tertimpa
             $fileName = "undangan-{$tipe}-" . Str::uuid() . ".pdf";
         }
 
-        $localPath = 'undangan/' . $fileName; // Path relatif di 'storage/app/public/undangan'
+        $localPath = 'undangan/' . $fileName;
 
-        // Tentukan view PDF dan data kustom
         if ($tipe === 'anggota') {
             $view = 'pdf.undangan-anggota';
             $data['penerimaNama'] = $penerima->nama;
         } elseif ($tipe === 'mitra') {
             $view = 'pdf.undangan-mitra';
-            $data['penerimaNama'] = "WALIKOTA GORONTALO"; // (Sesuai template Anda)
+            $data['penerimaNama'] = "WALIKOTA GORONTALO"; // Atau $penerima->nama_mitra
             $data['daftarMitraLain'] = $dataTambahan;
-        } else { // 'notulis'
-            $view = 'pdf.tugas-notulis';
+        } else {
+            $view = 'pdf.tugas-notulis'; // Gunakan template notulis
             $data['penerimaNama'] = $penerima->name;
             $data['notulis'] = $penerima;
         }
@@ -263,27 +272,33 @@ class SendRapatNotifications implements ShouldQueue
         $pdf = Pdf::loadView($view, $data);
         $pdfOutput = $pdf->output();
 
-        // Simpan ke disk 'public'
         Storage::disk('public')->put($localPath, $pdfOutput);
 
         return [
-            'local_path' => $localPath, // Untuk dihapus nanti
-            'url' => Storage::disk('public')->url($localPath), // URL untuk Fonnte
-            'base64' => base64_encode($pdfOutput) // Base64 untuk Brevo
+            'local_path' => $localPath,
+            'url' => Storage::disk('public')->url($localPath),
+            'base64' => base64_encode($pdfOutput)
         ];
     }
 
-    /**
-     * Generate body email HTML
-     */
+    // [PERBAIKAN] Menambahkan kondisi untuk MITRA
     private function generateHtmlContent(string $tipe, Model $penerima): string
     {
-        $data = ['rapat' => $this->rapat, 'tipePenerima' => $tipe];
+        $data = [
+            'rapat' => $this->rapat,
+            'tipePenerima' => $tipe,
+            'signer_type' => $this->signerData['type'] // Kirim data signer ke email HTML juga
+        ];
 
         if ($tipe === 'anggota') {
             $view = 'pdf.undangan-anggota';
             $data['penerimaNama'] = $penerima->nama;
-        } else { // 'notulis'
+        } elseif ($tipe === 'mitra') {
+            // [BARU] Kondisi Mitra ditambahkan
+            $view = 'pdf.undangan-mitra';
+            $data['penerimaNama'] = $penerima->nama_mitra; // Sesuaikan dengan kolom nama di tabel mitra
+            $data['daftarMitraLain'] = [];
+        } else {
             $view = 'pdf.tugas-notulis';
             $data['penerimaNama'] = $penerima->name;
             $data['notulis'] = $penerima;
@@ -291,14 +306,11 @@ class SendRapatNotifications implements ShouldQueue
         return View::make($view, $data)->render();
     }
 
-    /**
-     * Generate body teks WA
-     */
     private function generateTextContent(string $tipe, ?Model $penerima, Collection $dataTambahan = null, string $publicUrl = null): string
     {
         $rapat = $this->rapat;
         $waktu = $rapat->start_at->translatedFormat('l, d F Y, *H:i*');
-        $namaPenerima = "Tamu Undangan"; // Default
+        $namaPenerima = "Tamu Undangan";
 
         if ($penerima) {
             $namaPenerima = ($tipe === 'mitra') ? $penerima->nama_mitra : $penerima->name;
@@ -317,7 +329,6 @@ class SendRapatNotifications implements ShouldQueue
             "{$rapat->location}\n\n";
 
         if ($tipe === 'mitra') {
-            // Mitra: Beri pesan bahwa PDF terlampir DAN link fallback
             $message .= "Undangan resmi (PDF) terlampir.\n\n" .
                 "Jika lampiran tidak muncul, silakan unduh di:\n" .
                 $publicUrl . "\n\n";
@@ -330,7 +341,6 @@ class SendRapatNotifications implements ShouldQueue
                 $message .= "\n";
             }
         } else {
-            // Anggota & Notulis: Suruh cek email
             $message .= "Undangan resmi (PDF) telah kami kirimkan ke email Anda ({$penerima->email}).\n\n";
         }
 
@@ -340,9 +350,6 @@ class SendRapatNotifications implements ShouldQueue
         return $message;
     }
 
-    /**
-     * Helper: Mengirim ke Brevo API
-     */
     private function sendToBrevo(string $apikey, array $payload)
     {
         $response = Http::withHeaders([
@@ -353,29 +360,22 @@ class SendRapatNotifications implements ShouldQueue
 
         if (!$response->created()) {
             Log::warning('Brevo API Error', ['response_body' => $response->body()]);
-            throw new \Exception('Brevo API Error: ' . $response->body());
         }
-        Log::info('Email sent successfully via Brevo.', ['messageId' => $response->json('messageId')]);
     }
 
-    /**
-     * PERBAIKAN: Helper untuk mengirim ke Fonnte API (Teks + URL Opsional)
-     */
     private function sendToFonte(string $token, string $nomor, string $pesan, ?string $fileUrl = null)
     {
         if (str_starts_with($nomor, '08')) {
             $nomor = '62' . substr($nomor, 1);
         }
 
-        // Bangun payload dasar
         $payload = [
             'target' => $nomor,
             'message' => $pesan,
             'typing' => true,
-            'delay' => '5', // (Sesuai contoh Anda)
+            'delay' => '5',
         ];
 
-        // Jika URL file ada, tambahkan ke payload
         if ($fileUrl) {
             $payload['url'] = $fileUrl;
             $payload['filename'] = 'Undangan-Rapat.pdf';
@@ -387,9 +387,6 @@ class SendRapatNotifications implements ShouldQueue
 
         if (!$response->successful()) {
             Log::warning('Fonnte API Error', ['response_body' => $response->body()]);
-            throw new \Exception('Fonnte API Error: ' . $response->body());
         }
-
-        Log::info('WhatsApp sent successfully via Fonnte.', ['response' => $response->json()]);
     }
 }

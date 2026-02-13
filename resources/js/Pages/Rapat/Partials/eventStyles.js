@@ -1,189 +1,86 @@
-// resources/js/Pages/Rapat/Partials/eventStyles.js
-
-// Fungsi untuk mendapatkan class name berdasarkan status
 export function getEventClassNames(status) {
     return `fc-event-custom fc-event-${status}`;
 }
 
-// Fungsi untuk mendapatkan style inline
 export function getEventStyle(status, viewType = 'month') {
     const base = {
-        borderRadius: '6px',
+        borderRadius: '4px',
         border: 'none',
-        fontSize: viewType === 'month' ? '0.8rem' : '0.9rem',
+        fontSize: viewType === 'month' ? '0.75rem' : '0.85rem',
         fontWeight: 600,
         color: '#111827',
-        padding: viewType === 'month' ? '2px 5px' : '4px 8px',
+        padding: viewType === 'month' ? '4px 4px' : '4px 8px',
         display: 'block',
         width: '100%',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: viewType === 'month' ? 'nowrap' : 'normal',
-        minHeight: viewType === 'month' ? 'auto' : '60px',
+        minHeight: viewType === 'month' ? 'auto' : '100%',
     };
 
-    switch (status) {
-        case 'draft':
-            return {
-                ...base,
-                backgroundColor: 'rgba(156, 163, 175, 0.9)',
-                border: '1px solid rgba(156, 163, 175, 0.9)',
-                color: '#1f2937',
-            };
-        case 'terjadwal':
-            return {
-                ...base,
-                backgroundColor: 'rgba(246, 192, 0, 0.9)',
-                border: '1px solid rgba(246, 192, 0, 0.9)',
-                color: '#1f2937',
-            };
-        case 'selesai':
-            return {
-                ...base,
-                backgroundColor: 'rgba(22, 163, 74, 0.9)',
-                border: '1px solid rgba(22, 163, 74, 0.9)',
-                color: '#ffffff',
-            };
-        case 'dibatalkan':
-            return {
-                ...base,
-                backgroundColor: 'rgba(220, 38, 38, 0.9)',
-                border: '1px solid rgba(220, 38, 38, 0.9)',
-                color: '#ffffff',
-                textDecoration: 'line-through',
-            };
-        default:
-            return {
-                ...base,
-                backgroundColor: 'rgba(156, 163, 175, 0.9)',
-                border: '1px solid rgba(156, 163, 175, 0.9)',
-            };
-    }
+    const colors = {
+        draft: { bg: 'rgba(156, 163, 175, 0.9)', border: 'rgba(156, 163, 175, 0.9)', text: '#1f2937' },
+        terjadwal: { bg: 'rgba(246, 192, 0, 0.9)', border: 'rgba(246, 192, 0, 0.9)', text: '#1f2937' },
+        selesai: { bg: 'rgba(22, 163, 74, 0.9)', border: 'rgba(22, 163, 74, 0.9)', text: '#ffffff' },
+        dibatalkan: { bg: 'rgba(220, 38, 38, 0.9)', border: 'rgba(220, 38, 38, 0.9)', text: '#ffffff', dec: 'line-through' }
+    };
+
+    const theme = colors[status] || colors.draft;
+
+    return {
+        ...base,
+        backgroundColor: theme.bg,
+        border: `1px solid ${theme.border}`,
+        color: theme.text,
+        textDecoration: theme.dec || 'none',
+    };
 }
 
-// CSS untuk override FullCalendar default styles
 export const calendarStyles = `
-    /* Reset FullCalendar default styles */
+    /* 1. RESET EVENT (Agar bisa Klik & Drag) */
     .fc-event {
-        background: none !important;
-        border: none !important;
+        cursor: pointer;
+        z-index: 50 !important;
     }
-    
-    .fc-event .fc-event-main {
-        background: inherit !important;
-        border: inherit !important;
+
+    /* 2. BACKGROUND TANGGAL (Wajib auto agar bisa terima drop) */
+    .fc-daygrid-day-frame, 
+    .fc-day {
+        pointer-events: auto !important;
     }
-    
-    .fc-daygrid-event {
-        background: inherit !important;
-        border: inherit !important;
+
+    /* 3. STYLE TANGGAL LEWAT (DISABLE) */
+    .fc-day-past-custom {
+        background-color: #f3f4f6 !important; /* Warna Abu */
+        opacity: 0.7;
     }
-    
-    .fc-timegrid-event {
-        background: inherit !important;
-        border: inherit !important;
+
+    /* --- [SOLUSI ANDA] MATIKAN HOVER DI TANGGAL LEWAT --- */
+    /* Saat mouse di atas tanggal lewat, background JANGAN berubah */
+    .fc-day-past-custom:hover,
+    .fc-day-past-custom .fc-daygrid-day-frame:hover {
+        background-color: #f3f4f6 !important; /* Tetap warna abu, jangan jadi kuning/biru */
+        cursor: default !important; /* Kursor panah biasa, bukan tangan */
     }
-    
-    .fc-event-main-frame {
-        background: inherit !important;
+
+    /* 4. STYLE WEEKEND */
+    .fc-day-weekend-custom {
+        background-image: repeating-linear-gradient(45deg, #f9fafb, #f9fafb 10px, #f3f4f6 10px, #f3f4f6 20px) !important;
     }
-    
-    /* Custom event classes */
-    .fc-event-custom {
-        border-radius: 6px !important;
-        border: none !important;
-        font-weight: 600 !important;
-        display: block !important;
-        width: 100% !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+
+    /* 5. VISUAL DRAG */
+    .fc-event-dragging {
+        opacity: 0.8 !important;
+        z-index: 9999 !important;
+        transform: scale(1.05);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
-    
-    .fc-event-draft {
-        background-color: rgba(156, 163, 175, 0.9) !important;
-        border: 1px solid rgba(156, 163, 175, 0.9) !important;
-        color: #1f2937 !important;
-    }
-    
-    .fc-event-terjadwal {
-        background-color: rgba(246, 192, 0, 0.9) !important;
-        border: 1px solid rgba(246, 192, 0, 0.9) !important;
-        color: #1f2937 !important;
-    }
-    
-    .fc-event-selesai {
-        background-color: rgba(22, 163, 74, 0.9) !important;
-        border: 1px solid rgba(22, 163, 74, 0.9) !important;
-        color: #ffffff !important;
-    }
-    
-    .fc-event-dibatalkan {
-        background-color: rgba(220, 38, 38, 0.9) !important;
-        border: 1px solid rgba(220, 38, 38, 0.9) !important;
-        color: #ffffff !important;
-        text-decoration: line-through !important;
-    }
-    
-    /* Style untuk draggable events */
-    .fc-event-draggable {
-        cursor: move !important;
-        transition: transform 0.2s, box-shadow 0.2s !important;
-    }
-    
-    .fc-event-draggable:hover {
-        transform: translateY(-2px) !important;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
-    }
-    
-    /* Style untuk non-draggable events */
-    .fc-event-non-draggable {
-        cursor: pointer !important;
-        opacity: 0.85 !important;
-    }
-    
-    .fc-event-non-draggable:hover {
-        opacity: 1 !important;
-    }
-    
-    /* Indicator untuk events yang tidak bisa dipindah */
-    .fc-event-non-draggable::after {
-        content: '🔒';
-        position: absolute;
-        top: 2px;
-        right: 4px;
-        font-size: 10px;
-        opacity: 0.6;
-        pointer-events: none;
-    }
-    
-    /* Style untuk +more link */
-    .fc-more-link {
-        background-color: #f3f4f6 !important;
-        border: 1px dashed #d1d5db !important;
-        color: #6b7280 !important;
-        font-size: 0.75rem !important;
-        padding: 2px 4px !important;
-        border-radius: 4px !important;
-    }
-    
-    .fc-more-link:hover {
-        background-color: #e5e7eb !important;
-        color: #374151 !important;
-    }
-    
-    /* Fix untuk event di month view */
-    .fc-daygrid-event-harness .fc-event-custom {
-        font-size: 0.8rem !important;
-        padding: 2px 5px !important;
-        white-space: nowrap !important;
-        min-height: auto !important;
-    }
-    
-    /* Fix untuk event di week/day view */
-    .fc-timegrid-event .fc-event-custom {
-        font-size: 0.9rem !important;
-        padding: 4px 8px !important;
-        white-space: normal !important;
-        min-height: 60px !important;
-    }
+
+    /* Helper styles */
+    .fc-event-main { background: transparent !important; border: none !important; padding: 0 !important; }
+    .fc-daygrid-day-frame { min-height: 140px !important; }
+    .fc-timegrid-slot { height: 3.5em !important; }
+    .fc-col-header-cell-cushion { padding: 10px !important; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .fc-daygrid-day-top { padding: 8px !important; }
+    .fc-daygrid-day-number { font-size: 1rem; font-weight: 500; color: #374151; }
 `;

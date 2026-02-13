@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AnggotaDewan extends Model
 {
     use HasFactory;
+    
+    protected $casts = [
+        // Memaksa ID ini selalu dikirim sebagai Integer ke frontend
+        'alat_kelengkapan_dewan_id' => 'integer',
+        'id' => 'integer',
+    ];
 
     protected $table = 'anggota_dewans';
     protected $guarded = ['id']; // Mengizinkan mass assignment

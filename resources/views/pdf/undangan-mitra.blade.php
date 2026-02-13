@@ -2,7 +2,7 @@
 <html lang="id">
 
 <head>
-    
+
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <title>Undangan Rapat: {{ $rapat->title }}</title>
     <style>
@@ -239,39 +239,37 @@
         <table class="kop-surat">
             <tr>
                 <td style="width: 80px; text-align: center;">
-                    <img src="{{ public_path('images/logo-kop.jpg') }}" alt="Logo"
-                        style="width: 70px; height: 70px;">
-                    </td>
+                    <img src="{{ public_path('images/logo-kop.jpg') }}" alt="Logo" style="width: 70px; height: 70px;">
+                </td>
                 <td class="header-text">
                     <h2 style="font-size: 20pt">DEWAN PERWAKILAN RAKYAT DAERAH KOTA GORONTALO</h2>
-                    <p style="font-size: 10pt">Jl. Prof. Dr. Jhon Ario Katili No.19 (0435) 821004 - 821005 Fax. 0435-831372 Gorontalo</p>
-                    </td>
-                </tr>
-            </table>
+                    <p style="font-size: 10pt">Jl. Prof. Dr. Jhon Ario Katili No.19 (0435) 821004 - 821005 Fax.
+                        0435-831372 Gorontalo</p>
+                </td>
+            </tr>
+        </table>
 
         <div class="nomor-surat">
             <table>
                 <tr>
                     <td class="label">Nomor</td>
-                    <td class="value">: <span
-                            style="margin-left: 8px;">005/DPRD/</span></td>
+                    <td class="value">: <span style="margin-left: 8px;">{{ $rapat->nomor_surat_mitra }}</span></td>
                     <td style="text-align: right;">Gorontalo,
                         {{ $rapat->created_at->translatedFormat('d F Y') }}</td>
-                    </tr>
+                </tr>
                 <tr>
                     <td class="label">Lamp.</td>
                     <td class="value">: <span style="margin-left: 8px">-</span></td>
                     <td></td>
-                    </tr>
+                </tr>
                 <tr>
                     <td class="label">Perihal</td>
-                    <td class="value">: <strong style="font-style: italic;"><u
-                                style="margin-left: 8px;">Undangan
+                    <td class="value">: <strong style="font-style: italic;"><u style="margin-left: 8px;">Undangan
                                 Rapat</u></strong></td>
                     <td></td>
-                    </tr>
-                </table>
-            </div>
+                </tr>
+            </table>
+        </div>
 
         <div class="tujuan">
             <p>Kepada Yth.</p>
@@ -279,13 +277,13 @@
             <p>WALIKOTA GORONTALO</p>
             <p>Di,-</p>
             <p style="margin-left: 8%;">GORONTALO</p>
-            </div>
+        </div>
 
         <div class="isi-surat">
             <p style="text-indent: 2em;">
                 Dengan hormat memohon kepada bapak, Kiranya berkenan menghadirkan masing masing:
-                </p>
-            </div>
+            </p>
+        </div>
 
         {{-- PERBAIKAN 2: Tampilkan daftar mitra HANYA jika ini undangan untuk MITRA --}}
         @if ($tipePenerima == 'mitra' && $daftarMitraLain && $daftarMitraLain->count() > 0)
@@ -294,10 +292,10 @@
                     @foreach ($daftarMitraLain as $namaMitra)
                         <li>{{ $namaMitra }}</li>
                     @endforeach
-                    </ol>
-                </div>
-            @endif
-        
+                </ol>
+            </div>
+        @endif
+
 
         <div class="detail-rapat">
             {{-- PERBAIKAN 3: Tampilkan 'Jenis Rapat' secara dinamis --}}
@@ -307,53 +305,67 @@
                     <td class="label-col">Hari / Tanggal</td>
                     <td class="separator-col">:</td>
                     <td>{{ $rapat->start_at->translatedFormat('l, d F Y') }}</td>
-                    </tr>
+                </tr>
                 <tr>
                     <td class="label-col">Waktu</td>
                     <td class="separator-col">:</td>
                     <td>{{ $rapat->start_at->translatedFormat('H:i') }} WITA s/d
-                            Selesai</td>
-                    </tr>
+                        Selesai</td>
+                </tr>
                 <tr>
                     <td class="label-col">Tempat</td>
                     <td class="separator-col">:</td>
                     <td>{{ $rapat->location }}</td>
-                    </tr>
+                </tr>
                 <tr>
                     <td class="label-col">Acara</td>
                     <td class="separator-col">:</td>
                     <td>{{ $rapat->title }}</td>
-                    </tr>
-                </table>
-            </div>
+                </tr>
+            </table>
+        </div>
 
         <div class="penutup">
             <p style="text-indent: 2em;">
                 Demikian undangan ini kami sampaikan, atas perhatian dan kehadirannya
                 di ucapkan terima kasih.
-                </p>
-            </div>
+            </p>
+        </div>
 
         <div class="sign-section">
             <table class="sign-table">
                 <tr>
                     <td style="width:60%"></td>
                     <td style="width:60%; text-align:center; font-weight: bold;">
-                       DEWAN PERWAKILAN RAKYAT DEARAH <br/> KOTA GORONTALO<br/>
-                       <span>KETUA</span>
-                        <span class="sign-name">IRWAN HUNAWA,S.AP</span><br>
-                        </td>
-                    </tr>
-                </table>
-            </div>
+                        DEWAN PERWAKILAN RAKYAT DEARAH <br /> KOTA GORONTALO<br />
+                        @switch($signer_type)
+                            @case('wakil_1')
+                                <span>WAKIL KETUA I</span>
+                                <span class="sign-name">RIVAI BUKUSU</span>
+                            @break
 
-        <div class="catatan">
-            <p><strong><u>Catatan :</u></strong></p>
-            <p>
-                Undangan ini adalah untuk {{ $tipePenerima }}.
-                section-label   </p>
-            </div>
+                            @case('wakil_2')
+                                <span>WAKIL KETUA II</span>
+                                <span class="sign-name">LOLA JUNUS</span>
+                            @break
+
+                            @default
+                                <span>KETUA</span>
+                                asdfasdfadfa
+                                <span class="sign-name">IRWAN HUNAWA, S.AP</span>
+                        @endswitch
+                    </td>
+                </tr>
+            </table>
         </div>
+        @if (!empty($rapat->catatan_mitra))
+            <div class="catatan">
+                <p><strong><u>Catatan :</u></strong></p>
+                <p>{!! nl2br(e($rapat->catatan_mitra)) !!}</p>
+            </div>
+        @endif
+    </div>
+
 </body>
 
 </html>

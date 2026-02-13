@@ -185,52 +185,45 @@ class DashboardAdminController extends Controller
             ->get(['id', 'title', 'start_at', 'location']);
     }
 
+
     private function getChartAkd(array $filters)
     {
-        $query = DB::table('partisipan_rapats')
-            ->join('alat_kelengkapan_dewans', 'partisipan_rapats.partisipan_id', '=', 'alat_kelengkapan_dewans.id')
+        return AlatKelengkapanDewan::query()
+            ->select('alat_kelengkapan_dewans.nama as nama_akd')
+            ->selectRaw('COUNT(DISTINCT rapats.id) as jumlah_rapat')
+
+            ->leftJoin('anggota_dewans', 'alat_kelengkapan_dewans.id', '=', 'anggota_dewans.alat_kelengkapan_dewan_id')
+
+            ->join('partisipan_rapats', function ($join) {
+                $join->on(function ($query) {
+                    $query->on('partisipan_rapats.partisipan_id', '=', 'alat_kelengkapan_dewans.id')
+                        ->where('partisipan_rapats.partisipan_type', 'like', '%AlatKelengkapanDewan%');
+                })
+                    ->orOn(function ($query) {
+                        $query->on('partisipan_rapats.partisipan_id', '=', 'anggota_dewans.id')
+                            ->where('partisipan_rapats.partisipan_type', 'like', '%AnggotaDewan%');
+                    });
+            })
+
             ->join('rapats', 'partisipan_rapats.rapat_id', '=', 'rapats.id')
-            ->where('partisipan_type', AlatKelengkapanDewan::class);
 
-        // Apply period filter to the rapats
-        if ($filters['period'] !== 'all') {
-            $now = now();
-            $periodCondition = match ($filters['period']) {
-                'today' => [DB::raw('DATE(rapats.start_at)'), $now->toDateString()],
-                'week' => [
-                    ['rapats.start_at', '>=', $now->startOfWeek()->toDateTimeString()],
-                    ['rapats.start_at', '<=', $now->endOfWeek()->toDateTimeString()]
-                ],
-                'month' => [
-                    [DB::raw('MONTH(rapats.start_at)'), $now->month],
-                    [DB::raw('YEAR(rapats.start_at)'), $now->year]
-                ],
-                'year' => [DB::raw('YEAR(rapats.start_at)'), $now->year],
-                default => [
-                    [DB::raw('MONTH(rapats.start_at)'), $now->month],
-                    [DB::raw('YEAR(rapats.start_at)'), $now->year]
-                ]
-            };
-
-            if (is_array($periodCondition[0])) {
-                foreach ($periodCondition as $condition) {
-                    $query->where(...$condition);
+            ->when(isset($filters['period']) && $filters['period'] !== 'all', function ($q) use ($filters) {
+                $now = now();
+                if ($filters['period'] === 'today') {
+                    $q->whereDate('rapats.start_at', $now->toDateString());
+                } elseif ($filters['period'] === 'week') {
+                    $q->whereBetween('rapats.start_at', [$now->startOfWeek(), $now->endOfWeek()]);
+                } elseif ($filters['period'] === 'year') {
+                    $q->whereYear('rapats.start_at', $now->year);
+                } else {
+                    $q->whereMonth('rapats.start_at', $now->month)->whereYear('rapats.start_at', $now->year);
                 }
-            } else {
-                $query->where(...$periodCondition);
-            }
-        }
+            })
+            ->when(isset($filters['status']) && $filters['status'] !== 'all', function ($q) use ($filters) {
+                $q->where('rapats.status', $filters['status']);
+            })
 
-        // Apply status filter
-        if ($filters['status'] !== 'all') {
-            $query->where('rapats.status', $filters['status']);
-        }
-
-        return $query->select(
-            'alat_kelengkapan_dewans.nama as nama_akd',
-            DB::raw('COUNT(partisipan_rapats.rapat_id) as jumlah_rapat')
-        )
-            ->groupBy('partisipan_rapats.partisipan_id', 'alat_kelengkapan_dewans.nama')
+            ->groupBy('alat_kelengkapan_dewans.id', 'alat_kelengkapan_dewans.nama')
             ->orderByDesc('jumlah_rapat')
             ->limit(7)
             ->get();
@@ -247,7 +240,7 @@ class DashboardAdminController extends Controller
 
         $statusCounts = $query->select('status', DB::raw('COUNT(*) as count'))
             ->groupBy('status')
-            ->get(); 
+            ->get();
 
         $statusColors = [
             'draft' => '#6B7280',

@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Rapat;
-use App\Models\User;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
@@ -16,50 +14,68 @@ class DashboardNotulisController extends Controller
         $user = auth()->user();
         $now = now();
 
-        // Ambil semua rapat yang ditugaskan ke notulis ini
-        $rapatSaya = Rapat::where('notulis_id', $user->id)
-            ->where('status', 'terjadwal')
+        // PERBAIKAN 1: Ambil SEMUA rapat (Terjadwal & Selesai)
+        // Jangan filter 'terjadwal' di sini agar data 'selesai' ikut terambil untuk statistik.
+        $semuaRapat = Rapat::where('notulis_id', $user->id)
+            ->whereIn('status', ['terjadwal', 'selesai'])
             ->orderBy('start_at', 'desc')
             ->get();
 
+        // Pisahkan Collection untuk kebutuhan tampilan
+        $rapatTerjadwal = $semuaRapat->where('status', 'terjadwal');
+        $rapatSelesai = $semuaRapat->where('status', 'selesai');
+
         // Hitung stats
         $stats = [
-            'total_rapat' => $rapatSaya->count(),
-            'belum_upload' => $rapatSaya->where('status', 'selesai')
-                ->filter(function ($rapat) {
-                    return empty($rapat->path_notulensi) ||
-                        empty($rapat->path_daftar_hadir) ||
-                        empty($rapat->path_laporan) ||
-                        empty($rapat->path_foto);
-                })->count(),
-            'deadline_dekat' => $rapatSaya->filter(function ($rapat) use ($now) {
+            'total_rapat' => $semuaRapat->count(), // Hitung dari semua data
+
+            'belum_lengkap' => $rapatTerjadwal->filter(function ($rapat) {
+                // 1. Hitung berapa dokumen yang sudah ada isinya
+                $jumlahDokumen = 0;
+                if (!empty($rapat->path_notulensi))
+                    $jumlahDokumen++;
+                if (!empty($rapat->path_daftar_hadir))
+                    $jumlahDokumen++;
+                if (!empty($rapat->path_laporan))
+                    $jumlahDokumen++;
+                if (!empty($rapat->path_foto))
+                    $jumlahDokumen++;
+
+                // 2. KONDISI:
+                // Return TRUE jika: Sudah ada upload (>0) TAPI Belum Lengkap (<4)
+                return $jumlahDokumen > 0 && $jumlahDokumen < 4;
+            })->count(),
+
+            'deadline_dekat' => $rapatTerjadwal->filter(function ($rapat) use ($now) {
                 $endDate = $rapat->end_at ?? $rapat->start_at;
+                // Deadline dekat (H-7) hanya relevan untuk rapat terjadwal
                 return $endDate->gt($now) && $endDate->lte($now->copy()->addDays(7));
             })->count(),
-            'selesai' => $rapatSaya->where('status', 'selesai')
-                ->filter(function ($rapat) {
-                    return !empty($rapat->path_notulensi) &&
-                        !empty($rapat->path_daftar_hadir) &&
-                        !empty($rapat->path_laporan) &&
-                        !empty($rapat->path_foto);
-                })->count(),
+
+            'selesai' => $rapatSelesai->filter(function ($rapat) {
+                // Rapat dianggap 'fully complete' jika status selesai DAN dokumen lengkap
+                return !empty($rapat->path_notulensi) &&
+                    !empty($rapat->path_daftar_hadir) &&
+                    !empty($rapat->path_laporan) &&
+                    !empty($rapat->path_foto);
+            })->count(),
         ];
 
-        // Rapat yang mendekati deadline (3 hari ke depan)
-        $rapatMendesak = $rapatSaya->filter(function ($rapat) use ($now) {
+        // Rapat yang mendekati deadline (3 hari ke depan) - Fokus pada yang terjadwal
+        $rapatMendesak = $rapatTerjadwal->filter(function ($rapat) use ($now) {
             $endDate = $rapat->end_at ?? $rapat->start_at;
-            return $endDate->gt($now) && $endDate->lte($now->copy()->addDays(3)) &&
-                (empty($rapat->path_notulensi) || empty($rapat->path_daftar_hadir));
+            return $endDate->gt($now) && $endDate->lte($now->copy()->addDays(3));
         })->values();
 
-        // Rapat terbaru (7 hari terakhir)
-        $rapatTerbaru = $rapatSaya->filter(function ($rapat) use ($now) {
+        // Rapat terbaru (baru dibuat 7 hari terakhir) - Bisa dari semua status
+        $rapatTerbaru = $semuaRapat->filter(function ($rapat) use ($now) {
             return $rapat->created_at->gte($now->copy()->subDays(7));
         })->values();
 
+
         return Inertia::render('Notulensi/Dashboard/Index', [
             'stats' => $stats,
-            'rapatSaya' => $rapatSaya,
+            'rapatSaya' => $rapatTerjadwal->values(),
             'rapatMendesak' => $rapatMendesak,
             'rapatTerbaru' => $rapatTerbaru,
         ]);

@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\AKDController;
 use App\Http\Controllers\AnggotaDewanController;
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\DashboardAdminController;
 use App\Http\Controllers\DashboardNotulisController;
+use App\Http\Controllers\JenisRapatController;
 use App\Http\Controllers\MitraEksternalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NotulensiController;
@@ -12,7 +12,6 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RapatController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WelcomeController;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -37,6 +36,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengguna/store', [UserController::class, 'store'])->name('pengguna.store');
         Route::patch('/pengguna/update/{id}', [UserController::class, 'update'])->name('pengguna.update');
         Route::delete('/pengguna/delete/{id}', [UserController::class, 'destroy'])->name('pengguna.destroy');
+
+        //! Master Data: Jenis Rapat
+        Route::get('/jenis-rapat', [JenisRapatController::class, 'index'])->name('jenis-rapat.index');
+        Route::post('/jenis-rapat/store', [JenisRapatController::class, 'store'])->name('jenis-rapat.store');
+        Route::put('/jenis-rapat/update/{jenisRapat}', [JenisRapatController::class, 'update'])->name('jenis-rapat.update');
+        Route::delete('/jenis-rapat/delete/{jenisRapat}', [JenisRapatController::class, 'destroy'])->name('jenis-rapat.destroy');
 
         //! AKD
         Route::get('/akd', [AKDController::class, 'index'])->name('akd.index');
@@ -91,7 +96,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard-notulis', [DashboardNotulisController::class, 'index'])
             ->name('dashboard.notulis');
 
-        
+
         Route::get('/notulensi', [NotulensiController::class, 'index'])->name('notulensi.index');
 
         Route::post('/notulensi/{rapat}/upload-document', [NotulensiController::class, 'uploadDocument'])
@@ -99,6 +104,9 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/notulensi/{rapat}/complete-meeting', [NotulensiController::class, 'completeMeeting'])
             ->name('notulensi.complete.meeting');
+
+        Route::delete('/notulensi/{id}/document/{field}', [NotulensiController::class, 'deleteDocument'])
+            ->name('notulensi.delete.document');
     });
 });
 

@@ -8,7 +8,7 @@ import Stats from './Landing/Partials/Stats';
 import Footer from './Landing/Partials/Footer';
 // (Footer & Stats bisa Anda buat sendiri dengan pola yang sama)
 
-export default function Welcome({ agendaData, notulensiData, stats, auth, filters }) {
+export default function Welcome({ agendaData, notulensiData, stats, auth, filters, jenisRapatList, selectedYear, availableYears }) {
     // const { flash, auth } = usePage().props;
 
     return (
@@ -25,10 +25,10 @@ export default function Welcome({ agendaData, notulensiData, stats, auth, filter
             <Agenda agendaData={agendaData} />
 
             {/* 4. Notulensi List */}
-            <NotulensiList notulensiData={notulensiData} filters={filters} />
+            <NotulensiList notulensiData={notulensiData} filters={filters} jenisRapatList={jenisRapatList} />
 
             {/* Statistik Data */}
-            <Stats stats={stats} />
+            <Stats stats={stats} selectedYear={selectedYear} availableYears={availableYears} />
 
             {/* Footer */}
             <Footer />

@@ -14,18 +14,14 @@ class AKDSeeder extends Seeder
     public function run(): void
     {
         $data = [
-            'Sekretariat DPRD',
-            'Komisi A',
-            'Komisi B',
-            'Komisi C',
-            'Badan Anggaran',
-            'Badan Musyawarah',
+            'Pimpinan',
+            'Bapemperda',
+            'Banggar',
+            'Banmus',
+            'Komisi 1',
+            'Komisi 2',
+            'Komisi 3',
             'Badan Kehormatan',
-            'Fraksi PDI Perjuangan',
-            'Fraksi Golkar',
-            'Fraksi Nasdem',
-            'Fraksi PKS',
-            'Fraksi Gerindra',
         ];
         foreach ($data as $d) {
             AlatKelengkapanDewan::factory()->create(['nama' => $d]);

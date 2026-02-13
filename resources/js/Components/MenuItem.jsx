@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 
 // Impor semua ikon yang Anda perlukan
-import { RiDashboardFill } from 'react-icons/ri';
-import { FaUsers, FaSitemap, FaUserTie, FaListOl, FaQuestionCircle } from 'react-icons/fa';
+import { RiDashboardFill, RiPresentationFill } from 'react-icons/ri';
+import { FaUsers, FaSitemap, FaUserTie, FaQuestionCircle } from 'react-icons/fa';
 import { SiGooglecalendar } from "react-icons/si";
 import { FaBuildingUser } from 'react-icons/fa6';
 import { AiFillNotification } from "react-icons/ai";
@@ -18,6 +18,7 @@ const iconMap = {
     'mitra': <FaBuildingUser />,
     'notifikasi': <AiFillNotification />,
     'notulensi': <GiNotebook />,
+    'jenis-rapat': <RiPresentationFill />,
 };
 
 export default function MenuItem({ href, active, iconName, isCollapsed, children }) {

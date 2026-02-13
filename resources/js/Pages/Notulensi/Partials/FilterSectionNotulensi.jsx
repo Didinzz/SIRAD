@@ -1,24 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { FaFilter, FaRedo, FaSearch, FaCheckCircle, FaCalendarAlt, FaInfoCircle } from 'react-icons/fa';
-import TextInput from '@/Components/TextInput';
-import SelectInput from '@/Components/SelectInput';
-
-// Hook useDebounce
-function useDebounce(value, delay) {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-
-    useEffect(() => {
-        const handler = setTimeout(() => {
-            setDebouncedValue(value);
-        }, delay);
-
-        return () => {
-            clearTimeout(handler);
-        };
-    }, [value, delay]);
-
-    return debouncedValue;
-}
+import React, { useState, useEffect, useRef } from 'react';
+import {
+    FaFilter, FaRedo, FaSearch, FaCheckCircle,
+    FaCalendarAlt, FaInfoCircle, FaTimesCircle
+} from 'react-icons/fa';
 
 export default function FilterSectionNotulensi({
     filters,
@@ -30,188 +14,191 @@ export default function FilterSectionNotulensi({
     loading
 }) {
     const [localSearch, setLocalSearch] = useState(filters.search || '');
-    const debouncedSearch = useDebounce(localSearch, 500);
+    const debounceTimer = useRef(null);
 
-    // Handle search dengan debounce
+    // --- LOGIC DEBOUNCE SEARCH ---
+    // Menggunakan teknik yang sama dengan Notifikasi agar konsisten
     useEffect(() => {
-        if (debouncedSearch !== undefined && debouncedSearch !== filters.search) {
-            onSearch(debouncedSearch);
-        }
-    }, [debouncedSearch, filters.search, onSearch]);
+        clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(() => {
+            if (localSearch !== filters.search) {
+                onSearch(localSearch);
+            }
+        }, 800);
 
-    // Sinkronisasi ketika reset
+        return () => clearTimeout(debounceTimer.current);
+    }, [localSearch, filters.search, onSearch]);
+
+    // Sinkronisasi saat reset
     useEffect(() => {
         setLocalSearch(filters.search || '');
     }, [filters.search]);
 
-    const handleSearchChange = (e) => {
-        setLocalSearch(e.target.value);
-    };
-
-    const handleClearSearch = () => {
-        setLocalSearch('');
-        onFilterChange('search', '');
-        onSearch('');
-    };
-
-    const handleReset = () => {
-        setLocalSearch('');
-        onReset();
+    const safeFilters = {
+        search: localSearch,
+        status: filters.status || 'all',
+        date: filters.date || 'all',
     };
 
     // Hitung filter aktif
     const activeFiltersCount = [
-        filters.search,
-        filters.status !== 'all',
-        filters.date !== 'all'
-    ].filter(Boolean).length;
+        safeFilters.status !== 'all',
+        safeFilters.date !== 'all'
+    ].filter(Boolean).length + (safeFilters.search ? 1 : 0);
+
+    const handleClearSearch = () => {
+        setLocalSearch('');
+        onSearch('');
+        onFilterChange('search', '');
+    };
+
+    // --- HELPER COMPONENT: CUSTOM SELECT ---
+    const FilterSelect = ({ icon: Icon, value, onChange, options, disabled }) => (
+        <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Icon className="text-gray-400 z-10" />
+            </div>
+            <select
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                className="w-full pl-10 pr-8 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed appearance-none"
+            >
+                {options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                    </option>
+                ))}
+            </select>
+            <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+                <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
+            </div>
+        </div>
+    );
 
     return (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            {/* Header */}
+
+            {/* --- HEADER --- */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 pb-4 border-b border-gray-200">
                 <div className="flex items-center gap-3 mb-4 sm:mb-0">
-                    <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg flex items-center justify-center relative">
+                    <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg flex items-center justify-center relative shadow-sm">
                         <FaFilter className="text-white text-sm" />
                         {activeFiltersCount > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                            <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center border-2 border-white">
                                 {activeFiltersCount}
                             </span>
                         )}
                     </div>
                     <div>
-                        <h3 className="text-xl font-bold text-gray-900">Filter & Pencarian</h3>
-                        {activeFiltersCount > 0 && (
-                            <p className="text-xs text-gray-500">{activeFiltersCount} filter aktif</p>
-                        )}
+                        <h3 className="text-lg font-bold text-gray-900 leading-tight">Filter Data</h3>
+                        <p className="text-xs text-gray-500 mt-0.5">Cari dan saring notulensi rapat</p>
                     </div>
                 </div>
+
                 <button
-                    onClick={handleReset}
+                    onClick={onReset}
                     disabled={loading || activeFiltersCount === 0}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-200 text-red-600 rounded-lg font-semibold text-sm hover:bg-red-100 hover:border-red-300 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="group flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 text-gray-600 rounded-lg font-medium text-sm hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                 >
-                    <FaRedo className="text-sm" />
+                    <FaRedo className={`text-xs transition-transform group-hover:rotate-180 ${loading ? 'animate-spin' : ''}`} />
                     Reset Filter
                 </button>
             </div>
 
-            {/* Filter Controls - 3 Column Grid */}
+            {/* --- INPUTS GRID (3 Kolom) --- */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                {/* Search Input */}
-                <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                        <FaSearch className="text-yellow-500 text-sm" />
-                        Cari Rapat
-                    </label>
+
+                {/* 1. SEARCH INPUT */}
+                <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider ml-1">Pencarian</label>
                     <div className="relative">
-                        <TextInput
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <FaSearch className="text-gray-400" />
+                        </div>
+                        <input
                             type="text"
-                            value={localSearch}
-                            onChange={handleSearchChange}
-                            placeholder="Judul atau lokasi rapat..."
+                            value={safeFilters.search}
+                            onChange={(e) => setLocalSearch(e.target.value)}
+                            placeholder="Judul atau lokasi..."
+                            className="w-full pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-yellow-500 focus:border-yellow-500 block transition-colors disabled:bg-gray-100"
                             disabled={loading}
-                            className="w-full"
                         />
-                        {localSearch && (
+                        {safeFilters.search && (
                             <button
                                 onClick={handleClearSearch}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                                type='button'
+                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 cursor-pointer"
                             >
-                                ✕
+                                <FaTimesCircle />
                             </button>
                         )}
                     </div>
                 </div>
 
-                {/* Status Upload Filter */}
-                <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                        <FaCheckCircle className="text-yellow-500 text-sm" />
-                        Status Upload Dokumen
-                    </label>
-                    <SelectInput
-                        value={filters.status || 'all'}
+                {/* 2. STATUS UPLOAD FILTER */}
+                <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider ml-1">Status Upload</label>
+                    <FilterSelect
+                        icon={FaCheckCircle}
+                        value={safeFilters.status}
                         onChange={(e) => onFilterChange('status', e.target.value)}
                         disabled={loading}
-                        className="w-full"
-                    >
-                        <option value="all">Semua Status</option>
-                        <option value="uploaded">Sudah Lengkap (4/4)</option>
-                        <option value="pending">Sebagian Terupload</option>
-                        <option value="draft">Belum Upload</option>
-                    </SelectInput>
+                        options={[
+                            { value: 'all', label: 'Semua Status' },
+                            { value: 'uploaded', label: 'Sudah Lengkap (4/4)' },
+                            { value: 'pending', label: 'Sebagian Terupload' },
+                            { value: 'draft', label: 'Belum Upload' }
+                        ]}
+                    />
                 </div>
 
-                {/* Date Filter */}
-                <div className="space-y-2">
-                    <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                        <FaCalendarAlt className="text-yellow-500 text-sm" />
-                        Periode Rapat Selesai
-                    </label>
-                    <SelectInput
-                        value={filters.date || 'all'}
+                {/* 3. DATE FILTER */}
+                <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider ml-1">Waktu</label>
+                    <FilterSelect
+                        icon={FaCalendarAlt}
+                        value={safeFilters.date}
                         onChange={(e) => onFilterChange('date', e.target.value)}
                         disabled={loading}
-                        className="w-full"
-                    >
-                        <option value="all">Semua Periode</option>
-                        <option value="today">Hari Ini</option>
-                        <option value="week">Minggu Ini</option>
-                        <option value="month">Bulan Ini</option>
-                    </SelectInput>
+                        options={[
+                            { value: 'all', label: 'Semua Waktu' },
+                            { value: 'today', label: 'Hari Ini' },
+                            { value: 'week', label: 'Minggu Ini' },
+                            { value: 'month', label: 'Bulan Ini' }
+                        ]}
+                    />
                 </div>
             </div>
 
-            {/* Filter Summary */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-lg">
-                <div className="flex items-start gap-2 text-sm text-gray-700">
-                    <FaInfoCircle className="text-yellow-500 mt-0.5 flex-shrink-0" />
-                    <div>
-                        <p>
-                            Menampilkan <strong className="text-yellow-700">{resultCount}</strong> dari{' '}
-                            <strong className="text-yellow-700">{totalCount}</strong> rapat terjadwal
-                        </p>
-                        {localSearch && (
-                            <p className="text-xs text-gray-600 mt-1">
-                                Pencarian: "<strong>{localSearch}</strong>"
-                            </p>
-                        )}
-                    </div>
+            {/* --- FOOTER SUMMARY --- */}
+            <div className="mt-6 pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+                {/* Result Count Info */}
+                <div className="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200">
+                    <FaInfoCircle className="text-yellow-500" />
+                    <span>
+                        Menampilkan <strong className="text-gray-900">{resultCount}</strong> dari <strong className="text-gray-900">{totalCount}</strong> rapat
+                    </span>
                 </div>
 
-                {/* Active Filters Pills */}
-                {activeFiltersCount > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                        {localSearch && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-yellow-300 rounded-full text-xs">
-                                <FaSearch className="text-yellow-600" />
-                                <span className="font-medium">"{localSearch}"</span>
-                            </span>
-                        )}
-                        {filters.status !== 'all' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-yellow-300 rounded-full text-xs">
-                                <FaCheckCircle className="text-yellow-600" />
-                                <span className="font-medium">
-                                    {filters.status === 'uploaded' && 'Lengkap'}
-                                    {filters.status === 'pending' && 'Sebagian'}
-                                    {filters.status === 'draft' && 'Belum Upload'}
-                                </span>
-                            </span>
-                        )}
-                        {filters.date !== 'all' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 bg-white border border-yellow-300 rounded-full text-xs">
-                                <FaCalendarAlt className="text-yellow-600" />
-                                <span className="font-medium">
-                                    {filters.date === 'today' && 'Hari Ini'}
-                                    {filters.date === 'week' && 'Minggu Ini'}
-                                    {filters.date === 'month' && 'Bulan Ini'}
-                                </span>
-                            </span>
-                        )}
-                    </div>
-                )}
+                {/* Active Filter Pills (Clean Look) */}
+                <div className="flex flex-wrap gap-2">
+                    {safeFilters.search && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-full text-xs font-medium">
+                            Search: {safeFilters.search}
+                        </span>
+                    )}
+                    {safeFilters.status !== 'all' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-medium">
+                            {safeFilters.status === 'uploaded' ? 'Lengkap' : safeFilters.status === 'pending' ? 'Sebagian' : 'Belum Upload'}
+                        </span>
+                    )}
+                    {safeFilters.date !== 'all' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 border border-green-200 rounded-full text-xs font-medium">
+                            {safeFilters.date === 'today' ? 'Hari Ini' : safeFilters.date === 'week' ? 'Minggu Ini' : 'Bulan Ini'}
+                        </span>
+                    )}
+                </div>
             </div>
         </div>
     );

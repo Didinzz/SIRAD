@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
-import Dropdown from '@/Components/Dropdown'; // Komponen dropdown Breeze
-import { FaBars, FaSearch, FaUser, FaChevronDown, FaUserCircle } from 'react-icons/fa'; // Ikon baru
-import { FaArrowRightFromBracket  } from "react-icons/fa6";
+import Dropdown from '@/Components/Dropdown';
+import { FaBars, FaUser, FaChevronDown, FaUserCircle, FaChevronRight } from 'react-icons/fa'; // Hapus FaSearch, Tambah FaChevronRight
+import { FaArrowRightFromBracket } from "react-icons/fa6";
 
-export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, onLogoutClick }) {
+export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, onLogoutClick, breadcrumbs = [] }) {
 
     // Ambil inisial nama jika ada
     const userInitials = user.name ? user.name.charAt(0).toUpperCase() : <FaUser />;
@@ -19,24 +19,40 @@ export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, 
                     <button onClick={onToggleDesktopMenu} className="hidden lg:block p-2 rounded-lg hover:bg-gray-100">
                         <FaBars className="text-gray-700" />
                     </button>
-                    <nav aria-label="Breadcrumb">
+
+                    {/* --- BREADCRUMB DINAMIS --- */}
+                    <nav aria-label="Breadcrumb" className="hidden sm:block">
                         <ol className="flex items-center space-x-2 text-sm">
-                            <li><Link href={route('dashboard.admin')} className="text-gray-500 hover:text-gray-700">Dashboard</Link></li>
-                            {/* Breadcrumb dinamis bisa ditambahkan di sini nanti */}
+                            {/* Root: Dashboard (Selalu ada) */}
+                            <li>
+                                <Link href={route('dashboard.admin')} className="text-gray-500 hover:text-yellow-600 font-medium">
+                                    Dashboard
+                                </Link>
+                            </li>
+
+                            {/* Mapping Breadcrumbs dari Props */}
+                            {breadcrumbs.map((item, index) => (
+                                <li key={index} className="flex items-center space-x-2">
+                                    <FaChevronRight className="text-gray-300 text-xs" />
+                                    {item.url ? (
+                                        <Link href={item.url} className="text-gray-500 hover:text-yellow-600 font-medium">
+                                            {item.label}
+                                        </Link>
+                                    ) : (
+                                        <span className="text-gray-900 font-semibold cursor-default">
+                                            {item.label}
+                                        </span>
+                                    )}
+                                </li>
+                            ))}
                         </ol>
                     </nav>
                 </div>
 
-                {/* Tengah: Search */}
-                <div className="hidden md:block flex-1 max-w-md mx-8">
-                    <div className="relative">
-                        <FaSearch className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                        <input type="search" placeholder="Cari rapat, OPD, atau dokumen..."
-                            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent" />
-                    </div>
-                </div>
+                {/* Tengah: Search DIHAPUS sesuai permintaan */}
+                <div className="hidden md:block flex-1"></div>
 
-                {/* Kanan: Info & Dropdown User */}
+                {/* Kanan: Info & Dropdown User (TIDAK BERUBAH) */}
                 <div className="flex items-center space-x-4">
                     <div className="hidden md:block text-right">
                         <div className="font-semibold text-sm">E-SIRAD | DPRD Kota Gorontalo</div>
@@ -45,7 +61,6 @@ export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, 
                         </div>
                     </div>
 
-                    {/* Dropdown User Bawaan Breeze */}
                     <Dropdown>
                         <Dropdown.Trigger>
                             <button
@@ -68,13 +83,7 @@ export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, 
                             <Dropdown.Link href={route('profile.edit')} className='flex items-center justify-start gap-1'>
                                 <FaUserCircle className="w-6" />
                                 <span className='text-base font-semibold'>Profil</span>
-                                
                             </Dropdown.Link>
-
-                            {/* <Dropdown.Link href="#">
-                                <FaCog className="w-4 mr-3" />
-                                Pengaturan
-                            </Dropdown.Link> */}
 
                             <div className="border-t border-gray-200"></div>
 
@@ -83,7 +92,7 @@ export default function Header({ user, onToggleMobileMenu, onToggleDesktopMenu, 
                                 onClick={onLogoutClick}
                                 className="w-full text-left flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                             >
-                                <FaArrowRightFromBracket  className="w-4 mr-3" />
+                                <FaArrowRightFromBracket className="w-4 mr-3" />
                                 Keluar
                             </button>
                         </Dropdown.Content>

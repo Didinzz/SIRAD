@@ -240,7 +240,7 @@
             <table>
                 <tr>
                     <td class="label">Nomor</td>
-                    <td class="value">: <span style="margin-left: 10px;">.../Set-DPRD/{{ $rapat->id }}</span></td>
+                    <td class="value">: <span style="margin-left: 10px;">171/Set-DPRD/{{ $rapat->id }}</span></td>
                     <td style="text-align: right;">Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}</td>
                 </tr>
                 <tr>
@@ -287,7 +287,7 @@
                 <tr>
                     <td class="label-col">NIP</td>
                     <td class="separator-col">:</td>
-                    <td>{{ $notulis->nip ?? 'N/A' }}</td>
+                    <td>{{ $notulis->nip ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td class="label-col">Jabatan</td>
@@ -344,8 +344,8 @@
                     <td style="width:40%; text-align:center;">
                         Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}<br>
                         Sekretaris DPRD Kota Gorontalo<br><br><br>
-                        <span class="sign-name">(Nama Sekretaris)</span><br>
-                        <span class="sign-nip">NIP. (NIP Sekretaris)</span>
+                        <span class="sign-name">Hi. N.R Monoarfa, SE. MH</span>
+                        <span class="sign-nip">NIP. 19800105200312 1 007</span>
                     </td>
                 </tr>
             </table>

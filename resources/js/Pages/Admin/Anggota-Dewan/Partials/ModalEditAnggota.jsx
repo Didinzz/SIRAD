@@ -60,7 +60,7 @@ export default function ModalEditAnggota({ show, onClose, anggota, alatKelengkap
     };
 
     return (
-        <Modal show={show} onClose={handleClose} maxWidth="xl" maxHeight="max-h-[90vh]">
+        <Modal show={show} onClose={handleClose} maxWidth="2xl" maxHeight="max-h-[90vh]">
             <div className="flex flex-col h-full">
 
                 {/* Header Kustom */}

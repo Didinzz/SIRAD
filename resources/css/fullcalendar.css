@@ -13,15 +13,22 @@
     --fc-border-color: #e5e7eb;
 }
 
+/* --- PERBAIKAN DI SINI --- */
 /* Disabled days (weekend & past) */
 .fc-day-disabled {
-    pointer-events: none;
-    opacity: 0.55;
+    /* pointer-events: none;  <-- HAPUS BARIS INI AGAR DRAG JALAN */
+    cursor: not-allowed;
+    /* Ganti kursor jadi tanda larang */
+    opacity: 0.6;
+    /* Sedikit lebih terang agar event terbaca */
     filter: grayscale(20%);
+    background-color: #f3f4f6;
+    /* Tambah warna abu biar jelas mati */
 }
 
 /* Hover hanya untuk tanggal valid */
-.fc .fc-daygrid-day:not(.fc-day-disabled) .fc-daygrid-day-frame:hover {
+/* Kita pastikan selektornya spesifik */
+.fc .fc-daygrid-day:not(.fc-day-disabled):not(.fc-day-other) .fc-daygrid-day-frame:hover {
     background-color: rgba(246, 192, 0, 0.12);
     cursor: pointer;
 }
@@ -32,9 +39,8 @@
     border-radius: 4px;
 }
 
-/* resources/css/app.css - Tambahkan di bagian bawah */
-
 /* FullCalendar Custom Styles */
+/* Tambahkan z-index tinggi agar event selalu di atas background */
 .fc-event-custom {
     border-radius: 6px !important;
     border: none !important;
@@ -43,9 +49,13 @@
     width: 100% !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    cursor: pointer !important;
+
+    z-index: 50 !important;
+    /* Pastikan event di layer atas */
+    position: relative !important;
 }
 
+/* Style Status (Sama seperti punya anda) */
 .fc-event-draft {
     background-color: rgba(156, 163, 175, 0.9) !important;
     border: 1px solid rgba(156, 163, 175, 0.9) !important;
@@ -71,19 +81,16 @@
     text-decoration: line-through !important;
 }
 
-/* Style untuk resize handle */
+/* Resize Handle */
 .fc-event .fc-event-resizer {
     opacity: 0.7;
     cursor: ns-resize;
-    /* Untuk vertical resize */
 }
 
 .fc-event:hover .fc-event-resizer {
     opacity: 1;
 }
 
-/* Untuk timeGrid views, resize handle di sisi kanan */
 .fc-timegrid-event .fc-event-resizer {
     cursor: e-resize;
-    /* Untuk horizontal resize */
 }

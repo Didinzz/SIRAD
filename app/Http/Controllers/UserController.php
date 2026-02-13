@@ -18,22 +18,49 @@ class UserController extends Controller
 {
     public function index(Request $request): Response
     {
+        // 1. Ambil Parameter
         $perPage = $request->query('per_page', 10);
+        $search = $request->query('search');
+        $role = $request->query('role');
+        $sortField = $request->query('sort_field', 'created_at'); // Default sort field
+        $sortDirection = $request->query('sort_direction', 'desc'); // Default direction
 
-        $users = User::latest()
-            ->with('alatKelengkapanDewan:id,nama')
-            ->orderBy('role', 'desc')
+        // Validasi sort field agar aman
+        $allowedSorts = ['name', 'email', 'nip', 'role', 'is_active', 'created_at'];
+        if (!in_array($sortField, $allowedSorts)) {
+            $sortField = 'created_at';
+        }
+
+        // 2. Query Builder
+        $query = User::query()
+            ->with('alatKelengkapanDewan:id,nama'); // Load relasi
+
+        // 3. Filter Pencarian
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('nip', 'like', "%{$search}%");
+            });
+        }
+
+        // 4. Filter Role
+        if ($role) {
+            $query->where('role', $role);
+        }
+
+        // 5. Sorting & Pagination
+        $users = $query->orderBy($sortField, $sortDirection)
             ->paginate($perPage)
-            ->onEachSide(3)
-            ->withQueryString();
-
+            ->onEachSide(1)
+            ->withQueryString(); // Agar parameter tetap ada saat klik page 2, 3, dst
 
         $alatKelengkapanDewans = AlatKelengkapanDewan::get(['id', 'nama']);
 
-        return Inertia::render('Admin/Pengguna/Index', [ // <-- Path ke file React
+        return Inertia::render('Admin/Pengguna/Index', [
             'users' => $users,
             'alatKelengkapanDewans' => $alatKelengkapanDewans,
-            'filters' => $request->only(['per_page']),
+            'filters' => $request->only(['search', 'role', 'per_page', 'sort_field', 'sort_direction']),
         ]);
     }
 

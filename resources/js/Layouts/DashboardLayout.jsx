@@ -13,7 +13,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import Spinner from '@/Components/Spinner';
 import { FaExclamation } from 'react-icons/fa6';
 
-export default function DashboardLayout({ header, children }) {
+export default function DashboardLayout({ header, children, breadcrumbs }) {
     const { auth, flash, errors } = usePage().props;
     const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -85,6 +85,7 @@ export default function DashboardLayout({ header, children }) {
                     onToggleMobileMenu={() => setShowingNavigationDropdown(true)}
                     onToggleDesktopMenu={() => setSidebarCollapsed(!sidebarCollapsed)}
                     onLogoutClick={() => setShowingLogoutModal(true)}
+                    breadcrumbs={breadcrumbs}
                 />
 
                 {/* Konten Halaman */}

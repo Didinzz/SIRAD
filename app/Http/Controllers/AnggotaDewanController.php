@@ -18,28 +18,55 @@ class AnggotaDewanController extends Controller
      */
     public function index(Request $request): Response
     {
+        // 1. Ambil Params
         $perPage = $request->query('per_page', 10);
+        $search = $request->query('search');
+        $akdId = $request->query('akd_id');
+        $posisi = $request->query('posisi');
+        $sortField = $request->query('sort_field', 'nama');
+        $sortDirection = $request->query('sort_direction', 'asc');
 
-        $anggotas = AnggotaDewan::with('alatKelengkapanDewan:id,nama') // Ganti relasi
-            ->orderByRaw("CASE 
-                WHEN posisi = 'Ketua' THEN 1 
-                WHEN posisi = 'Wakil Ketua' THEN 2 
-                WHEN posisi = 'Anggota' THEN 3 
-                END")
-            ->orderBy('nama')
+        // Validasi sort field
+        $allowedSorts = ['nama', 'kontak', 'posisi', 'created_at'];
+        if (!in_array($sortField, $allowedSorts))
+            $sortField = 'nama';
+
+        // 2. Query Builder
+        $query = AnggotaDewan::query()->with('alatKelengkapanDewan:id,nama');
+
+        // 3. Pencarian (Nama, Email, Kontak)
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('kontak', 'like', "%{$search}%");
+            });
+        }
+
+        // 4. Filters
+        if ($akdId) {
+            $query->where('alat_kelengkapan_dewan_id', $akdId);
+        }
+        if ($posisi) {
+            $query->where('posisi', $posisi);
+        }
+
+        // 5. Sorting
+        // Jika sort by posisi, bisa gunakan custom order atau string order biasa
+        // Disini pakai string order biasa agar konsisten dengan panah tabel
+        $anggotas = $query->orderBy($sortField, $sortDirection)
             ->paginate($perPage)
             ->onEachSide(1)
             ->withQueryString();
 
         $alatKelengkapanDewans = AlatKelengkapanDewan::orderBy('nama')->get(['id', 'nama']);
 
-        return Inertia::render('Admin/Anggota-Dewan/Index', [ // <-- Path ke file React
-            'anggotas' => $anggotas, // Ganti nama prop
+        return Inertia::render('Admin/Anggota-Dewan/Index', [
+            'anggotas' => $anggotas,
             'alatKelengkapanDewans' => $alatKelengkapanDewans,
-            'filters' => $request->only(['per_page']),
+            'filters' => $request->only(['search', 'akd_id', 'posisi', 'per_page', 'sort_field', 'sort_direction']),
         ]);
     }
-
     /**
      * Store a newly created resource in storage.
      */

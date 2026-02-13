@@ -17,9 +17,11 @@ class Rapat extends Model
 
     protected $table = 'rapats'; // Sesuai skema Anda
     protected $guarded = ['id']; // Sesuai model Anda
+    
     protected $casts = [
-        'start_at' => 'datetime',
+        'start_at' => 'datetime', // Ubah string DB ke Carbon Object otomatis
         'end_at' => 'datetime',
+        'notulis_id' => 'integer',
     ];
 
     public const JENIS = ['Paripurna', 'Komisi', 'AKD', 'Hearing', 'Lainnya'];
@@ -93,6 +95,11 @@ class Rapat extends Model
     {
         // Model, 'nama' morphs, nama tabel pivot, foreign key Rapat ini
         return $this->morphedByMany(AlatKelengkapanDewan::class, 'partisipan', 'partisipan_rapats', 'rapat_id');
+    }
+
+    public function jenisRapat(): BelongsTo
+    {
+        return $this->belongsTo(JenisRapat::class, 'jenis_rapat_id');
     }
 
     /**

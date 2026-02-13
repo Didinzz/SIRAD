@@ -21,9 +21,11 @@ class AlatKelengkapanDewan extends Model
         return $this->hasMany(User::class, 'alat_kelengkapan_dewan_id');
     }
 
-    public function mitraEksternal()
+    // PERBAIKAN YANG DISARANKAN
+    public function mitraEksternal(): HasMany
     {
-        return $this->belongsTo(AlatKelengkapanDewan::class, "alat_kelengkapan_dewan_id", );
+        // Pastikan import model MitraEksternal di atas
+        return $this->hasMany(MitraEksternal::class, 'alat_kelengkapan_dewan_id');
     }
 
     /**

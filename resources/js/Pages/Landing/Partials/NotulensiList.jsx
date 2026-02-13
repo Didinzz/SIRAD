@@ -1,240 +1,248 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { router } from '@inertiajs/react';
-import { FaFileAlt, FaSearch, FaFileDownload, FaEye, FaChevronLeft, FaChevronRight, FaSpinner } from 'react-icons/fa';
+import {
+    FaFileAlt, FaSearch, FaSpinner, FaFilter, FaMapMarkerAlt,
+    FaEye, FaFileDownload, FaChevronLeft, FaChevronRight, FaArrowRight
+} from 'react-icons/fa';
+import { motion, AnimatePresence } from 'framer-motion';
 
-// Daftar Jenis Rapat sesuai request
-const JENIS_RAPAT = [
-    'Rapat Paripurna DPRD',
-    'Rapat Banmus',
-    'Rapat Banggar',
-    'Rapat Bapemperda',
-    'Rapat Konsultasi',
-    'Rapat Komisi 1',
-    'Rapat Komisi 2',
-    'Rapat Komisi 3',
-    'Rapat Gabungan Komisi',
-    'Rapat Pansus dan Panja',
-    'Rapat Badan Kehormatan',
-    'Rapat Pimpinan'
-];
-
-export default function NotulensiList({ notulensiData, filters }) {
+export default function NotulensiList({ notulensiData, filters, jenisRapatList }) {
     const [search, setSearch] = useState(filters.search || '');
     const [category, setCategory] = useState(filters.category || 'all');
     const [loading, setLoading] = useState(false);
-
-    // Ref untuk debounce search
     const debounceTimer = useRef(null);
 
-    // Fungsi Filter Server-side
+    useEffect(() => {
+        setSearch(filters.search || '');
+        setCategory(filters.category || 'all');
+    }, [filters]);
+
     const applyFilter = (newSearch, newCategory, url = null) => {
         setLoading(true);
-
-        // Jika ada URL (dari pagination), gunakan itu. Jika tidak, gunakan route default.
-        const targetUrl = url || '/'; // Sesuaikan jika route landing page Anda bukan '/'
-
-        router.get(targetUrl, {
+        router.get(url || window.location.pathname, {
             search: newSearch,
             category: newCategory === 'all' ? '' : newCategory
         }, {
-            preserveScroll: true, // Agar tidak scroll ke paling atas halaman
+            preserveScroll: true,
             preserveState: true,
-            only: ['notulensiData', 'filters'], // Hanya refresh data yang perlu
-            onFinish: () => setLoading(false)
+            only: ['notulensiData', 'filters'],
+            onFinish: () => setLoading(false),
+            replace: true
         });
     };
 
-    // Handler Search dengan Debounce 500ms
     const handleSearch = (e) => {
         const val = e.target.value;
         setSearch(val);
-
-        clearTimeout(debounceTimer.current);
-        debounceTimer.current = setTimeout(() => {
-            applyFilter(val, category);
-        }, 500);
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(() => applyFilter(val, category), 500);
     };
 
-    // Handler Kategori (Langsung Filter)
-    const handleCategoryChange = (e) => {
-        const val = e.target.value;
-        setCategory(val);
-        applyFilter(search, val);
+    // --- VARIANT ANIMASI ---
+
+    // Animasi untuk Header (Masuk dari Kanan/Kiri)
+    const headerLeft = {
+        hidden: { opacity: 0, x: -50 },
+        visible: { opacity: 1, x: 0, transition: { duration: 0.8, ease: "easeOut" } }
     };
 
-    // Handler Pagination
-    const handlePageChange = (linkUrl) => {
-        if (!linkUrl) return;
-        applyFilter(search, category, linkUrl);
+    const headerRight = {
+        hidden: { opacity: 0, x: 50 },
+        visible: { opacity: 1, x: 0, transition: { duration: 0.8, delay: 0.2, ease: "easeOut" } }
+    };
+
+    // Animasi untuk Kartu (Masuk & Keluar)
+    const cardVariants = {
+        offscreen: {
+            opacity: 0,
+            y: 50,
+            scale: 0.9,
+            transition: { duration: 0.4 }
+        },
+        onscreen: {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            transition: {
+                type: "spring",
+                bounce: 0.4,
+                duration: 0.8
+            }
+        }
+    };
+
+    // Animasi untuk Pagination (Fade Up)
+    const footerVariants = {
+        hidden: { opacity: 0, y: 20 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.6, delay: 0.3 } }
     };
 
     return (
-        <section id="notulensi" className="py-32 bg-gray-50">
-            <div className="max-w-7xl mx-auto px-6">
-                <div className="text-center mb-16">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-50 border border-yellow-200 rounded-full text-yellow-700 font-bold text-xs uppercase tracking-wider mb-4">
-                        <FaFileAlt /> Dokumentasi Publik
-                    </div>
-                    <h2 className="font-space font-black text-4xl lg:text-5xl text-gray-900 mb-4">Dokumentasi Rapat Terkini</h2>
-                    <p className="text-xl text-gray-500 max-w-2xl mx-auto">Akses penuh ke seluruh dokumentasi rapat DPRD untuk publik.</p>
-                </div>
+        <section id="notulensi" className="py-40 bg-white relative overflow-hidden">
+            {/* Background Abstract Grid */}
+            <div className="absolute inset-0 opacity-[0.03] pointer-events-none"
+                style={{ backgroundImage: 'radial-gradient(#ecc94b 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
 
-                {/* Table Wrapper */}
-                <div className="bg-white rounded-3xl border border-gray-200 shadow-xl overflow-hidden">
+            <div className="max-w-7xl mx-auto px-6 relative z-10">
 
-                    {/* Controls */}
-                    <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row gap-4 justify-between items-center bg-white">
+                {/* Header Section: Mengganti Reveal dengan motion.div */}
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-12 mb-24">
+                    <motion.div
+                        variants={headerLeft}
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: false, amount: 0.5 }}
+                        className="relative"
+                    >
+                        <span className="text-yellow-500 font-black text-8xl opacity-10 absolute -top-12 -left-8 select-none">DOCS</span>
+                        <h2 className="font-black text-6xl lg:text-7xl text-gray-800 tracking-tighter relative z-10">
+                            Arsip <br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-yellow-500">
+                                Dokumentasi
+                            </span>
+                        </h2>
+                    </motion.div>
 
-                        {/* Search Input */}
-                        <div className="relative w-full md:w-96">
-                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <motion.div
+                        variants={headerRight}
+                        initial="hidden"
+                        whileInView="visible"
+                        viewport={{ once: false, amount: 0.5 }}
+                        className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto bg-gray-50 p-3 rounded-[32px] border border-gray-100 shadow-inner"
+                    >
+                        <div className="relative flex-1">
+                            <input
+                                type="text" value={search} onChange={handleSearch}
+                                placeholder="Cari kata kunci..."
+                                className="w-full lg:w-64 pl-6 pr-12 py-4 bg-transparent border-none focus:ring-0 font-bold text-gray-700 placeholder-gray-400"
+                            />
+                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-yellow-500">
                                 {loading ? <FaSpinner className="animate-spin" /> : <FaSearch />}
                             </div>
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={handleSearch}
-                                placeholder="Cari judul rapat..."
-                                className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all font-semibold text-gray-700 placeholder-gray-400 focus:outline-none"
-                            />
                         </div>
+                        <div className="h-10 w-px bg-gray-200 hidden sm:block self-center"></div>
+                        <select
+                            value={category}
+                            onChange={(e) => { setCategory(e.target.value); applyFilter(search, e.target.value); }}
+                            className="pl-6 pr-10 py-4 bg-transparent border-none font-black text-xs uppercase tracking-widest text-gray-500 focus:ring-0 cursor-pointer appearance-none"
+                        >
+                            <option value="all">Semua Kategori</option>
+                            {jenisRapatList?.map((jenis) => (
+                                <option key={jenis.id} value={jenis.id}>{jenis.nama}</option>
+                            ))}
+                        </select>
+                    </motion.div>
+                </div>
 
-                        {/* Category Filter */}
-                        <div className="flex gap-3 w-full md:w-auto">
-                            <div className="relative w-full md:w-64">
-                                <select
-                                    value={category}
-                                    onChange={handleCategoryChange}
-                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl font-semibold text-gray-700 focus:ring-2 focus:ring-yellow-400 outline-none cursor-pointer appearance-none"
-                                >
-                                    <option value="all">Semua Kategori</option>
-                                    {JENIS_RAPAT.map((jenis, index) => (
-                                        <option key={index} value={jenis}>{jenis}</option>
-                                    ))}
-                                </select>
-                                {/* Custom Arrow */}
-                                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500 text-xs">
-                                    ▼
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                {/* --- Bento-Style Offset Grid --- */}
+                <div className="relative min-h-[600px]">
+                    <AnimatePresence mode="wait">
+                        {notulensiData.data.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-24 gap-x-12">
+                                {notulensiData.data.map((item, index) => (
+                                    <motion.div
+                                        key={item.id}
+                                        initial="offscreen"
+                                        whileInView="onscreen"
+                                        // PENGATURAN KELUAR MASUK:
+                                        viewport={{
+                                            once: false, // Animasi dipicu setiap kali masuk layar
+                                            amount: 0.2  // Memicu saat 20% kartu terlihat
+                                        }}
+                                        variants={cardVariants}
+                                        className={`relative group ${index % 2 !== 0 ? 'md:mt-32' : ''}`}
+                                    >
+                                        <div className="absolute -top-16 -left-4 text-9xl font-black text-gray-50 transition-colors group-hover:text-yellow-50 z-0 select-none">
+                                            0{index + 1 + (notulensiData.current_page - 1) * 4}
+                                        </div>
 
-                    {/* Table */}
-                    <div className="overflow-x-auto relative min-h-[300px]">
-                        {/* Loading Overlay */}
-                        {loading && (
-                            <div className="absolute inset-0 bg-white/50 backdrop-blur-sm z-10 flex items-center justify-center">
-                                <div className="flex flex-col items-center gap-2">
-                                    <FaSpinner className="animate-spin text-yellow-500 text-2xl" />
-                                    <span className="text-xs font-bold text-gray-500">Memuat data...</span>
-                                </div>
-                            </div>
-                        )}
-
-                        <table className="w-full text-left">
-                            <thead className="bg-gray-50 border-b border-gray-200">
-                                <tr>
-                                    <th className="px-8 py-6 text-xs font-extrabold text-gray-500 uppercase tracking-wider">Tanggal</th>
-                                    <th className="px-8 py-6 text-xs font-extrabold text-gray-500 uppercase tracking-wider">Judul Rapat</th>
-                                    <th className="px-8 py-6 text-xs font-extrabold text-gray-500 uppercase tracking-wider">Kategori</th>
-                                    <th className="px-8 py-6 text-xs font-extrabold text-gray-500 uppercase tracking-wider text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {notulensiData.data.length > 0 ? (
-                                    notulensiData.data.map((item) => (
-                                        <tr key={item.id} className="hover:bg-yellow-50/50 transition-colors group">
-                                            <td className="px-8 py-6 align-middle whitespace-nowrap">
+                                        <div className="relative z-10 bg-white border border-gray-100 rounded-[40px] p-10 shadow-sm group-hover:shadow-[0_40px_80px_-15px_rgba(236,201,75,0.2)] transition-all duration-700 group-hover:-translate-y-4 overflow-hidden">
+                                            <div className="flex justify-between items-center mb-10">
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-12 h-12 bg-gradient-to-br from-yellow-400 to-yellow-500 rounded-xl flex flex-col items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform">
-                                                        <span className="text-lg font-black leading-none">{item.day}</span>
-                                                        <span className="text-[10px] font-bold uppercase opacity-90">{item.month}</span>
+                                                    <div className="w-14 h-14 rounded-2xl bg-yellow-400 flex flex-col items-center justify-center text-white shadow-lg shadow-yellow-400/30">
+                                                        <span className="text-xl font-black leading-none">{item.day}</span>
+                                                        <span className="text-[9px] font-bold uppercase">{item.month}</span>
                                                     </div>
-                                                    <div className="flex flex-col">
-                                                        <span className="font-bold text-gray-500 text-sm">{new Date().getFullYear()}</span>
-                                                        <span className="text-xs text-gray-400">{item.time}</span>
+                                                    <div>
+                                                        <p className="text-[10px] font-black text-gray-300 uppercase tracking-[0.3em]">Arsip Rapat</p>
+                                                        <p className="text-xs font-bold text-gray-500">Gorontalo, 2024</p>
                                                     </div>
                                                 </div>
-                                            </td>
-                                            <td className="px-8 py-6 align-middle">
-                                                <h4 className="font-bold text-gray-900 text-lg mb-1 group-hover:text-yellow-600 transition-colors">{item.title}</h4>
-                                                <p className="text-sm text-gray-500 line-clamp-1 max-w-md">{item.location} • {item.summary}</p>
-                                            </td>
-                                            <td className="px-8 py-6 align-middle">
-                                                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap">
+                                                <div className="w-10 h-10 rounded-full border border-gray-100 flex items-center justify-center text-gray-300 group-hover:border-yellow-400 group-hover:text-yellow-400 transition-all rotate-45 group-hover:rotate-0">
+                                                    <FaArrowRight size={14} />
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-4 mb-10">
+                                                <h4 className="text-2xl font-black text-gray-800 leading-tight group-hover:text-yellow-600 transition-colors">
+                                                    {item.title}
+                                                </h4>
+                                                <p className="text-sm text-gray-400 leading-relaxed line-clamp-3 font-medium">
+                                                    {item.summary}
+                                                </p>
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-3 mb-10">
+                                                <span className="px-3 py-1 bg-gray-50 rounded-lg text-[9px] font-black text-gray-400 uppercase tracking-widest border border-gray-100 group-hover:border-yellow-100 group-hover:text-yellow-500">
                                                     {item.category}
                                                 </span>
-                                            </td>
-                                            <td className="px-8 py-6 align-middle text-right">
-                                                <div className="flex items-center justify-end gap-3">
-                                                    <a
-                                                        href={item.download_url}
-                                                        download
-                                                        target="_blank"
-                                                        className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border-2 border-gray-200 text-gray-400 hover:border-yellow-400 hover:bg-yellow-400 hover:text-white transition-all shadow-sm"
-                                                        title="Download PDF"
-                                                    >
-                                                        <FaFileDownload />
-                                                    </a>
-                                                    <a
-                                                        href={item.view_url}
-                                                        target="_blank"
-                                                        className="w-10 h-10 flex items-center justify-center rounded-xl bg-white border-2 border-gray-200 text-gray-400 hover:border-blue-400 hover:bg-blue-400 hover:text-white transition-all shadow-sm"
-                                                        title="Lihat Dokumen"
-                                                    >
-                                                        <FaEye />
-                                                    </a>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="4" className="px-8 py-12 text-center text-gray-500">
-                                            <div className="flex flex-col items-center justify-center gap-3">
-                                                <FaFileAlt className="text-4xl text-gray-300" />
-                                                <p>Tidak ada dokumen yang ditemukan.</p>
+                                                <span className="px-3 py-1 bg-gray-50 rounded-lg text-[9px] font-black text-gray-400 uppercase tracking-widest border border-gray-100 flex items-center gap-1.5">
+                                                    <FaMapMarkerAlt size={8} /> {item.location}
+                                                </span>
                                             </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
 
-                    {/* Pagination Footer */}
-                    <div className="p-6 bg-white border-t border-gray-200 flex flex-col md:flex-row gap-4 items-center justify-between">
-                        <p className="text-sm font-semibold text-gray-500">
-                            Menampilkan {notulensiData.from || 0}-{notulensiData.to || 0} dari {notulensiData.total} dokumen
-                        </p>
-
-                        <div className="flex gap-2">
-                            {/* Previous Button */}
-                            <button
-                                onClick={() => handlePageChange(notulensiData.prev_page_url)}
-                                disabled={!notulensiData.prev_page_url || loading}
-                                className="w-10 h-10 flex items-center justify-center rounded-xl border-2 border-gray-200 text-gray-400 disabled:opacity-50 disabled:cursor-not-allowed hover:border-yellow-400 hover:text-yellow-600 transition-all"
-                            >
-                                <FaChevronLeft />
-                            </button>
-
-                            {/* Current Page Info (Simple Version) */}
-                            <div className="px-4 h-10 flex items-center justify-center rounded-xl bg-yellow-50 text-yellow-700 font-bold border border-yellow-100">
-                                Halaman {notulensiData.current_page}
+                                            <div className="flex gap-3">
+                                                <a href={item.view_url} target="_blank" className="flex-1 py-4 bg-gray-50 text-gray-400 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-gray-100 transition-all text-center">
+                                                    Pratinjau
+                                                </a>
+                                                <a href={item.download_url} download className="flex-1 py-4 bg-gradient-to-r from-yellow-400 to-yellow-500 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest text-center shadow-lg shadow-yellow-500/20 hover:shadow-yellow-500/40 transition-all">
+                                                    Unduh PDF
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </motion.div>
+                                ))}
                             </div>
-
-                            {/* Next Button */}
-                            <button
-                                onClick={() => handlePageChange(notulensiData.next_page_url)}
-                                disabled={!notulensiData.next_page_url || loading}
-                                className="w-10 h-10 flex items-center justify-center rounded-xl border-2 border-gray-200 text-gray-400 disabled:opacity-50 disabled:cursor-not-allowed hover:border-yellow-400 hover:text-yellow-600 transition-all"
-                            >
-                                <FaChevronRight />
-                            </button>
-                        </div>
-                    </div>
+                        ) : (
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-40 text-center">
+                                <h3 className="text-2xl font-black text-gray-300 uppercase tracking-widest">Arsip Kosong</h3>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
+
+                {/* --- Floating Pagination: Mengganti Reveal dengan motion.div --- */}
+                <motion.div
+                    variants={footerVariants}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: false, amount: 1 }}
+                    className="mt-40 flex justify-center"
+                >
+                    <div className="flex items-center gap-8 bg-gray-50 px-8 py-4 rounded-full border border-gray-100 shadow-sm">
+                        <button
+                            onClick={() => applyFilter(search, category, notulensiData.prev_page_url)}
+                            disabled={!notulensiData.prev_page_url || loading}
+                            className="text-gray-400 hover:text-yellow-500 transition-colors disabled:opacity-20"
+                        >
+                            <FaChevronLeft />
+                        </button>
+
+                        <div className="flex items-center gap-3">
+                            <span className="text-2xl font-black text-gray-800">{notulensiData.current_page}</span>
+                            <span className="w-10 h-[2px] bg-yellow-400"></span>
+                            <span className="text-xs font-black text-gray-400 uppercase tracking-widest">{notulensiData.last_page} Halaman</span>
+                        </div>
+
+                        <button
+                            onClick={() => applyFilter(search, category, notulensiData.next_page_url)}
+                            disabled={!notulensiData.next_page_url || loading}
+                            className="text-gray-400 hover:text-yellow-500 transition-colors disabled:opacity-20"
+                        >
+                            <FaChevronRight />
+                        </button>
+                    </div>
+                </motion.div>
             </div>
         </section>
     );

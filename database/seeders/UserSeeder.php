@@ -22,7 +22,7 @@ class UserSeeder extends Seeder
             'nip' => '123456789012345678',
             'role' => 'admin',
             'alat_kelengkapan_dewan_id' => null, // Admin tidak punya unit kerja
-            'password' => Hash::make('password'),
+            'password' => Hash::make('a'),
         ]);
 
         // 2. Buat 3 Notulis

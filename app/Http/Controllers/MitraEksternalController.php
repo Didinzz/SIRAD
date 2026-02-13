@@ -18,22 +18,46 @@ class MitraEksternalController extends Controller
      */
     public function index(Request $request): Response
     {
+        // 1. Ambil Params
         $perPage = $request->query('per_page', 10);
+        $search = $request->query('search');
+        $akdId = $request->query('akd_id');
+        $sortField = $request->query('sort_field', 'nama_mitra');
+        $sortDirection = $request->query('sort_direction', 'asc');
 
-        // Ambil data Mitra dan AKD terkait
-        $mitras = MitraEksternal::with('alatKelengkapanDewan:id,nama') // Eager load
-            ->orderBy('nama_mitra')
+        // Validasi sort
+        $allowedSorts = ['nama_mitra', 'kontak', 'created_at'];
+        if (!in_array($sortField, $allowedSorts))
+            $sortField = 'nama_mitra';
+
+        // 2. Query Builder
+        $query = MitraEksternal::query()->with('alatKelengkapanDewan:id,nama');
+
+        // 3. Pencarian
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_mitra', 'like', "%{$search}%")
+                    ->orWhere('kontak', 'like', "%{$search}%");
+            });
+        }
+
+        // 4. Filter AKD
+        if ($akdId) {
+            $query->where('alat_kelengkapan_dewan_id', $akdId);
+        }
+
+        // 5. Sorting & Pagination
+        $mitras = $query->orderBy($sortField, $sortDirection)
             ->paginate($perPage)
             ->onEachSide(1)
             ->withQueryString();
 
-        // Ambil SEMUA AKD untuk dropdown di modal
         $alatKelengkapanDewans = AlatKelengkapanDewan::orderBy('nama')->get(['id', 'nama']);
 
         return Inertia::render('Admin/Mitra/Index', [
             'mitras' => $mitras,
             'alatKelengkapanDewans' => $alatKelengkapanDewans,
-            'filters' => $request->only(['per_page']),
+            'filters' => $request->only(['search', 'akd_id', 'per_page', 'sort_field', 'sort_direction']),
         ]);
     }
 

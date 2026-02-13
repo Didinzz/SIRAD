@@ -37,7 +37,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,      // Membutuhkan UnitKerja (Sekretariat)
             AnggotaDewanSeeder::class,
             MitraEksternalSeeder::class,
-            RapatSeeder::class, // Membutuhkan User (Notulis) & Peserta/UnitKerja
+            JenisRapatSeeder::class,
         ]);
     }
 }

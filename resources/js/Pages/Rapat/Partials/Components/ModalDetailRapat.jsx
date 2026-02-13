@@ -53,7 +53,7 @@ export default function ModalDetailRapat({
     };
 
     return (
-        <Modal show={show} onClose={onClose} maxWidth="2xl">
+        <Modal show={show} onClose={onClose} maxWidth="3xl">
             {/* Header */}
             <div className="sticky top-0 z-10 bg-esirad">
                 <div className="h-16 bg-esirad"></div>

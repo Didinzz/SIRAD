@@ -108,7 +108,7 @@ export default function ModalEditUser({ show, onClose, user, alatKelengkapanDewa
     };
 
     return (
-        <Modal show={show} onClose={handleClose} maxWidth="xl">
+        <Modal show={show} onClose={handleClose} maxWidth="2xl">
             {/* Header Kuning Kustom */}
             <div className="sticky top-0 z-10 bg-esirad">
                 <div className="h-20 bg-esirad"></div>

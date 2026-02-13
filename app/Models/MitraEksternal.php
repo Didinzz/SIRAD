@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 class MitraEksternal extends Model
 {
     use HasFactory;
+
+    protected $casts = [
+        // Memaksa ID ini selalu dikirim sebagai Integer
+        'alat_kelengkapan_dewan_id' => 'integer',
+        'id' => 'integer',
+    ];
     protected $table = "mitra_eksternals";
 
     protected $guarded = ["id"];

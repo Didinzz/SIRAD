@@ -5,7 +5,10 @@ import { useState } from 'react';
 
 const AkdChart = ({ data }) => {
     const chartData = [...data].reverse();
-    const [totalAkdActive, setTotalAkdActive] = useState(chartData.length);
+    // const [totalAkdActive, setTotalAkdActive] = useState(chartData.length);
+    const totalAkdActive = chartData.length;
+
+    console.log('AKD Chart Data:', chartData);
 
 
     const option = {
@@ -30,15 +33,19 @@ const AkdChart = ({ data }) => {
         },
         yAxis: {
             type: 'category',
-            data: chartData.map(item => item.nama_akd),
+            data: chartData.map(item => item.nama_akd || 'Tanpa Nama'),
             axisTick: { show: false },
             axisLine: { show: false },
-            axisLabel: { fontSize: 12 }
+            axisLabel: { 
+                fontSize: 12,
+                width: 130,
+                overflow: 'truncate',
+             }
         },
         series: [{
             name: 'Jumlah Rapat',
             type: 'bar',
-            data: chartData.map(item => item.jumlah_rapat),
+            data: chartData.map(item => item.jumlah_rapat || 0),
             itemStyle: {
                 color: '#F6C000',
                 borderRadius: [0, 8, 8, 0]
@@ -48,7 +55,8 @@ const AkdChart = ({ data }) => {
                 position: 'right',
                 color: '#1f2937',
                 fontWeight: 'bold'
-            }
+            },
+            barWidth: '40%'
         }]
     };
 

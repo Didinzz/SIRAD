@@ -16,17 +16,35 @@ class AKDController extends Controller
      */
     public function index(Request $request)
     {
-        $perPage = $request->query('per_page', 10); // Ambil per_page dari request
+        // 1. Ambil Parameter Filter
+        $perPage = $request->query('per_page', 10);
+        $search = $request->query('search');
+        $sortField = $request->query('sort_field', 'created_at');
+        $sortDirection = $request->query('sort_direction', 'desc');
 
-        $alatKelengkapanDewans = AlatKelengkapanDewan::latest()
+        // Validasi kolom sorting (Keamanan)
+        $allowedSorts = ['nama', 'created_at'];
+        if (!in_array($sortField, $allowedSorts)) {
+            $sortField = 'created_at';
+        }
+
+        // 2. Query Builder
+        $query = AlatKelengkapanDewan::query();
+
+        // 3. Logika Pencarian
+        if ($search) {
+            $query->where('nama', 'like', "%{$search}%");
+        }
+
+        // 4. Eksekusi Query
+        $alatKelengkapanDewans = $query->orderBy($sortField, $sortDirection)
             ->paginate($perPage)
             ->onEachSide(1)
-            ->withQueryString();
+            ->withQueryString(); // Jaga parameter di pagination links
 
-        // Ganti 'view()' dengan 'Inertia::render()'
         return Inertia::render('Admin/AKD/Index', [
             'alatKelengkapanDewans' => $alatKelengkapanDewans,
-            'filters' => $request->only(['per_page']),
+            'filters' => $request->only(['search', 'per_page', 'sort_field', 'sort_direction']),
         ]);
     }
 

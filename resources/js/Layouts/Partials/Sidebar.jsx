@@ -36,8 +36,6 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed, isAdmin, isNot
             {/* Navigasi Menu */}
             <nav className="flex-1 px-4 py-6 sidebar-scroll overflow-y-auto" role="navigation" aria-label="Menu utama">
 
-
-
                 <MenuSection label="Utama" isCollapsed={sidebarCollapsed}>
                     <MenuItem href={isAdmin ? route('dashboard.admin') : route('dashboard.notulis')} active={isAdmin ? 'dashboard.admin' : 'dashboard.notulis'} iconName="dashboard" isCollapsed={sidebarCollapsed}>
                         Dashboard
@@ -50,6 +48,9 @@ export default function Sidebar({ isMobileOpen, sidebarCollapsed, isAdmin, isNot
                         </MenuItem>
                         <MenuItem href={route('akd.index')} active="akd.*" iconName="akd" isCollapsed={sidebarCollapsed}>
                             Kelola AKD
+                        </MenuItem>
+                        <MenuItem href={route('jenis-rapat.index')} active="jenis-rapat.*" iconName="jenis-rapat" isCollapsed={sidebarCollapsed}>
+                            Jenis Rapat
                         </MenuItem>
                         <MenuItem href={route('anggota.index')} active="anggota.*" iconName="anggota-dewan" isCollapsed={sidebarCollapsed}>
                             Anggota Dewan

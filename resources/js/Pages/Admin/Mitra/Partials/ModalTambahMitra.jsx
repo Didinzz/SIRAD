@@ -42,7 +42,7 @@ export default function ModalTambahMitra({ show, onClose, alatKelengkapanDewans 
     };
 
     return (
-        <Modal show={show} onClose={handleClose} maxWidth="xl" maxHeight="max-h-[90vh]">
+        <Modal show={show} onClose={handleClose} maxWidth="2xl" maxHeight="max-h-[90vh]">
             <div className="flex flex-col h-full">
 
                 {/* Header Kustom */}

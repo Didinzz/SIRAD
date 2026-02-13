@@ -1,4 +1,3 @@
-// resources/js/Pages/Rapat/Partials/Hooks/useCalendarStyles.js
 import { useEffect } from 'react';
 import { calendarStyles } from '../eventStyles';
 
@@ -48,55 +47,32 @@ ${calendarStyles}
 export function useCalendarStyles() {
     useEffect(() => {
         const styleElement = document.createElement('style');
-        styleElement.textContent = customCalendarStyles;
+        styleElement.textContent = calendarStyles;
         document.head.appendChild(styleElement);
-
-        return () => {
-            document.head.removeChild(styleElement);
-        };
+        return () => document.head.removeChild(styleElement);
     }, []);
 }
 
 export function useForceApplyDisabledStyles(calendarRef, events) {
+    // Kita hanya gunakan ini untuk menandai class, tidak perlu inject style inline yang agresif
     const forceApplyDisabledStyles = () => {
-        requestAnimationFrame(() => {
-            const disabledCells = document.querySelectorAll('.fc-day-disabled');
-            disabledCells.forEach((cell) => {
-                cell.style.setProperty('pointer-events', 'none', 'important');
-                cell.style.setProperty('cursor', 'not-allowed', 'important');
-                if (cell.classList.contains('fc-day-weekend')) {
-                    const gradient =
-                        'repeating-linear-gradient(45deg, #f9fafb, #f9fafb 10px, #f3f4f6 10px, #f3f4f6 20px)';
-                    cell.style.setProperty('background', gradient, 'important');
-                } else {
-                    cell.style.setProperty('background-color', '#f3f4f6', 'important');
-                }
-                if (cell.classList.contains('fc-day-past')) {
-                    cell.style.setProperty('opacity', '0.5', 'important');
-                }
-            });
+        // FullCalendar sudah otomatis memberi class .fc-day-past dll.
+        // Kita biarkan CSS di eventStyles.js yang bekerja (via ::before element).
+        // Jadi fungsi ini sebenarnya bisa kosong atau dihapus jika CSS sudah kuat.
 
-            const events = document.querySelectorAll('.fc-event');
-            events.forEach(event => {
-                event.style.setProperty('background', 'none', 'important');
-                event.style.setProperty('border', 'none', 'important');
-            });
+        // Tapi jika Anda ingin memastikan element event bersih:
+        const calendarEvents = document.querySelectorAll('.fc-event');
+        calendarEvents.forEach(event => {
+            // Pastikan tidak ada style inline yang mengganggu
+            event.style.removeProperty('pointer-events');
         });
     };
 
     useEffect(() => {
         const calendarElement = calendarRef.current?.getApi()?.el;
         if (!calendarElement) return;
-
-        const observer = new MutationObserver(() => {
-            forceApplyDisabledStyles();
-        });
-
-        observer.observe(calendarElement, {
-            childList: true,
-            subtree: true,
-        });
-
+        const observer = new MutationObserver(forceApplyDisabledStyles);
+        observer.observe(calendarElement, { childList: true, subtree: true });
         forceApplyDisabledStyles();
         return () => observer.disconnect();
     }, [calendarRef, events]);

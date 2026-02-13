@@ -10,6 +10,7 @@ use App\Models\Rapat;
 use App\Models\NotificationLog;
 use App\Services\NotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,20 +22,25 @@ class NotificationController extends Controller
 
     public function index(Request $request)
     {
-        $query = Rapat::with([
-            'notification_logs' => function ($q) {
-                $q->latest()->limit(3);
-            },
-            'notulis',
-            'anggotaDiundang.alatKelengkapanDewan',
-            'mitraDiundang.alatKelengkapanDewan'
-        ])
+        $query = Rapat::query()
+            ->with([
+                'notification_logs' => function ($q) {
+                    $q->latest()->limit(3);
+                },
+                'notulis',
+                'partisipanRapats.partisipan', // Load data detail peserta
+                'jenisRapat'
+            ])
             ->withCount([
-                'anggotaDiundang as jumlah_anggota',
-                'mitraDiundang as jumlah_mitra'
+                'partisipanRapats as jumlah_anggota' => function ($q) {
+                    $q->where('partisipan_type', AnggotaDewan::class);
+                },
+                'partisipanRapats as jumlah_mitra' => function ($q) {
+                    $q->where('partisipan_type', MitraEksternal::class);
+                }
             ]);
 
-        // Apply filters
+        // --- FILTER PENCARIAN ---
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
                 $q->where('title', 'like', '%' . $request->search . '%')
@@ -42,14 +48,14 @@ class NotificationController extends Controller
             });
         }
 
-        // Status filter based on notification logs
+        // --- FILTER STATUS NOTIFIKASI ---
         if ($request->status === 'sent') {
             $query->whereHas('notification_logs');
         } elseif ($request->status === 'unsent') {
             $query->whereDoesntHave('notification_logs');
         }
 
-        // Date filters
+        // --- FILTER TANGGAL ---
         if ($request->date === 'today') {
             $query->whereDate('start_at', today());
         } elseif ($request->date === 'week') {
@@ -58,41 +64,63 @@ class NotificationController extends Controller
             $query->whereMonth('start_at', now()->month);
         }
 
-        $meetings = $query->where('status', 'terjadwal')->orderBy('start_at', 'desc')
+        if ($request->filled('participant') && $request->participant !== 'all') {
+            $sqlTotal = '(jumlah_anggota + jumlah_mitra + IF(notulis_id IS NOT NULL, 1, 0))';
+
+            if ($request->participant === 'small') {
+                $query->havingRaw("$sqlTotal <= 10");
+            } elseif ($request->participant === 'medium') {
+                $query->havingRaw("$sqlTotal > 10 AND $sqlTotal <= 20");
+            } elseif ($request->participant === 'large') {
+                $query->havingRaw("$sqlTotal > 20");
+            }
+        }
+
+        $meetings = $query->where('status', 'terjadwal')
+            ->orderBy('start_at', 'desc')
             ->paginate(9)
             ->withQueryString();
 
-        // Transform data untuk frontend
         $meetings->getCollection()->transform(function ($rapat) {
-            $totalPeserta = $rapat->jumlah_anggota + $rapat->jumlah_mitra + ($rapat->notulis_id ? 1 : 0);
+
+            $jumlahAnggota = $rapat->jumlah_anggota;
+            $jumlahMitra = $rapat->jumlah_mitra;
+            $totalPeserta = $jumlahAnggota + $jumlahMitra + ($rapat->notulis_id ? 1 : 0);
 
             return [
                 'id' => $rapat->id,
                 'title' => $rapat->title,
                 'description' => $rapat->description,
-                'jenis' => $rapat->jenis,
+                'jenis' => $rapat->jenisRapat->nama ?? '-',
                 'status' => $rapat->status,
                 'confidentiality' => $rapat->confidentiality,
                 'start_at' => $rapat->start_at,
                 'end_at' => $rapat->end_at,
                 'location' => $rapat->location,
-                'formatted_start_date' => $rapat->formattedStartDate,
-                'formatted_time_range' => $rapat->formattedTimeRange,
+
+                // Format Tanggal
+                'formatted_start_date' => $rapat->start_at->isoFormat('D MMMM Y'),
+
                 'notulis' => $rapat->notulis ? [
                     'id' => $rapat->notulis->id,
                     'name' => $rapat->notulis->name,
                     'email' => $rapat->notulis->email,
                 ] : null,
-                'jumlah_anggota' => $rapat->jumlah_anggota,
-                'jumlah_mitra' => $rapat->jumlah_mitra,
-                'total_peserta' => $totalPeserta,
+
+                // Data Peserta
+                'jumlah_anggota' => $jumlahAnggota,
+                'jumlah_mitra' => $jumlahMitra,
                 'jumlah_notulis' => $rapat->notulis_id ? 1 : 0,
-                // detail undangan
+                'total_peserta' => $totalPeserta,
+
+                // Detail Undangan
                 'nomor_surat_anggota' => $rapat->nomor_surat_anggota,
                 'catatan_anggota' => $rapat->catatan_anggota,
                 'nomor_surat_mitra' => $rapat->nomor_surat_mitra,
-                
                 'catatan_mitra' => $rapat->catatan_mitra,
+                'signer_type' => $rapat->signer_type ?? 'ketua',
+
+                // Logs
                 'notification_logs' => $rapat->notification_logs->map(function ($log) {
                     return [
                         'id' => $log->id,
@@ -101,12 +129,9 @@ class NotificationController extends Controller
                         'total_recipients' => $log->total_recipients,
                         'success_count' => $log->success_count,
                         'failed_count' => $log->failed_count,
-                        'sent_by' => $log->sender ? [
-                            'name' => $log->sender->name
-                        ] : null
+                        'sent_by' => $log->sender ? ['name' => $log->sender->name] : null
                     ];
                 }),
-                'partisipan_details' => $this->getPartisipanDetails($rapat)
             ];
         });
 
@@ -154,6 +179,8 @@ class NotificationController extends Controller
         $this->notificationService = $notificationService;
     }
 
+    private const COOLDOWN_MINUTES = 60;
+
     public function send(Request $request, Rapat $rapat) // (Asumsi $rapat di-bind dari route)
     {
         // Otorisasi (pastikan user boleh mengirim)
@@ -161,65 +188,95 @@ class NotificationController extends Controller
             return back()->with('error', 'Hanya admin yang boleh mengirim notifikasi.');
         }
 
+        $lastLog = NotificationLog::where('rapat_id', $rapat->id)
+            ->latest('sent_at')
+            ->first();
+
+        if ($lastLog) {
+            $lastSent = Carbon::parse($lastLog->sent_at);
+            $nextAllowed = $lastSent->copy()->addMinutes(self::COOLDOWN_MINUTES);
+
+            if (now()->lt($nextAllowed)) {
+                $diff = $nextAllowed->diff(now());
+
+                $pesanWaktu = $diff->format('%i menit %s detik');
+
+                return back()->with('error', "Tidak dapat mengirim notifikasi sekarang. Silakan coba lagi dalam $pesanWaktu.");
+            }
+        }
+
         $request->validate([
-            'type' => ['required', Rule::in(['all', 'participants', 'notulis'])]
+            'type' => ['required', Rule::in(['all', 'participants', 'notulis'])],
+            'signer_type' => ['required', Rule::in(['ketua', 'wakil_1', 'wakil_2'])],
         ]);
+
+        $signerType = $request->input('signer_type') ?? $rapat->signer_type ?? 'ketua';
 
         // Lempar tugas ke Antrian (Queue)
         SendRapatNotifications::dispatch(
             $rapat,
             auth()->user(),
-            $request->input('type')
+            $request->input('type'),
+            ['type' => $signerType] // Bungkus dalam array agar rapi di Job
         );
 
         // Langsung kembalikan respons (CEPAT)
         return redirect()->back()
-            ->with('success', 'Notifikasi sedang diproses dan akan dikirim di latar belakang.');
+            ->with('success', 'Selamat! Pengiriman Notifikasi Berhasil.');
     }
 
 
-    public function previewPdf(Rapat $rapat, string $tipe)
+    public function previewPdf(Request $request, Rapat $rapat, string $tipe)
     {
-        // Otorisasi (pastikan hanya admin)
         if (auth()->user()->role !== 'admin') {
             abort(403, 'Akses ditolak');
         }
 
-        $penerimaNama = "Contoh Penerima";
+        $penerimaNama = "Penerima";
         $dataTambahan = null;
-        $templateView = 'pdf.undangan-anggota'; // Default
+        $templateView = 'pdf.undangan-mitra'; // Default view
 
-        // Tentukan template dan data berdasarkan tipe
+
         if ($tipe === 'anggota') {
             $templateView = 'pdf.undangan-anggota';
-            // Ambil anggota pertama sebagai contoh
-            $anggota = $rapat->anggotaDiundang()->first() ?? $rapat->akdDiundang()->first()->anggotaDewan()->first();
-            $penerimaNama = $anggota ? $anggota->nama : "Anggota Dewan Yth.";
-        } elseif ($tipe === 'mitra') {
+
+
+            $anggota = $rapat->partisipanRapats()
+                ->where('partisipan_type', 'App\Models\AnggotaDewan')
+                ->with('partisipan')
+                ->first();
+
+            $penerimaNama = $anggota ? $anggota->partisipan->nama : "Anggota Dewan Yth.";
+
+        } elseif ($tipe === 'bukan_mitra') {
             $templateView = 'pdf.undangan-mitra';
-            $mitra = $rapat->mitraDiundang()->first() ?? $rapat->akdDiundang()->first()->mitraEksternal()->first();
-            $penerimaNama = $mitra ? $mitra->nama_mitra : "Mitra Yth.";
-            // Ambil daftar semua mitra yang diundang untuk ditampilkan di PDF
-            $dataTambahan = $this->getPenerima($rapat)['mitra']->pluck('nama_mitra');
+
+            $mitra = $rapat->partisipanRapats()
+                ->where('partisipan_type', 'App\Models\MitraEksternal')
+                ->with('partisipan')
+                ->first();
+
+            $penerimaNama = $mitra ? $mitra->partisipan->nama_mitra : "Kepala Dinas / Mitra Terkait";
+
         } elseif ($tipe === 'notulis') {
             $templateView = 'pdf.tugas-notulis';
-            $penerimaNama = $rapat->notulis->name ?? "Notulis Yth.";
+
+            $penerimaNama = $rapat->notulis ? $rapat->notulis->name : "Notulis Rapat";
         }
 
-        // Siapkan data untuk view
+        $signerType = $request->query('signer_type', 'ketua');
+
         $data = [
             'rapat' => $rapat,
             'penerimaNama' => $penerimaNama,
             'tipePenerima' => $tipe,
             'daftarMitraLain' => $dataTambahan,
-            'notulis' => $rapat->notulis // (Khusus untuk PDF notulis)
+            'signer_type' => $signerType // Data Penandatangan untuk View
         ];
 
-        // Buat PDF dan kirim ke browser
         $pdf = Pdf::loadView($templateView, $data);
 
-        // return $pdf->download('preview-undangan.pdf'); // Untuk download
-        return $pdf->stream('preview-undangan.pdf'); // Untuk buka di tab baru
+        return $pdf->stream('preview-undangan-' . $tipe . '.pdf');
     }
 
     /**
@@ -242,4 +299,6 @@ class NotificationController extends Controller
             'notulis' => $rapat->notulis,
         ];
     }
+
+
 }

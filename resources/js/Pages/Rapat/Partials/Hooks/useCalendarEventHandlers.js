@@ -1,47 +1,43 @@
 import { useCallback } from 'react';
 import { isDateSelectable, normalizeDate } from '../Utils/calendarUtils';
+import toast from 'react-hot-toast';
 
 export function useCalendarEventHandlers({
-    canEditEvents = false, // (Diabaikan, logika ada di CalendarShell)
+    canEditEvents, // isAdmin
     currentView,
     onEventDrop,
     onEventClick,
     onDateClick,
     auth,
-    isAdmin, // Terima prop ini dari CalendarShell
     eventsRef
 }) {
     const today = normalizeDate(new Date());
 
     const handleEventResize = useCallback((resizeInfo) => {
-        if (!isAdmin) {
+        if (!canEditEvents) {
             resizeInfo.revert();
-            return;
         }
-    }, [isAdmin]);
+    }, [canEditEvents]);
 
     const handleDateClick = useCallback((info) => {
-        if (!isAdmin) return; // Hanya admin bisa klik tanggal kosong
+        if (!canEditEvents) return;
         if (!isDateSelectable(info.date, today)) return;
         onDateClick?.(info);
-    }, [onDateClick, today, isAdmin]);
+    }, [onDateClick, today, canEditEvents]);
 
     const eventAllow = useCallback((dropInfo, draggedEvent) => {
-        if (!draggedEvent) return true;
+        const targetDate = new Date(dropInfo.start);
+        const now = new Date();
 
-        if (!isAdmin) return false;
+        now.setHours(0, 0, 0, 0);
 
-        if (!isDateSelectable(dropInfo.start, today)) return false;
-
-        const status = draggedEvent.extendedProps?.status || draggedEvent.status || 'draft';
-        if (!['draft', 'terjadwal'].includes(status)) return false;
-
-        return true;
-    }, [today, isAdmin]);
+        return targetDate >= now;
+    }, []);
 
     const selectAllow = useCallback((selectInfo) =>
         isDateSelectable(selectInfo.start, today), [today]);
 
+    // --- STYLE HANDLERS ---
     const dayCellDidMount = useCallback((arg) => {
         const { date, el } = arg;
         const normalized = normalizeDate(date);
@@ -54,11 +50,8 @@ export function useCalendarEventHandlers({
             if (date.getDay() === 0 || date.getDay() === 6) el.classList.add('fc-day-weekend');
             if (normalized < today) el.classList.add('fc-day-past');
 
-            el.style.pointerEvents = 'none';
-            el.style.cursor = 'not-allowed';
-        } else {
-            el.style.pointerEvents = 'auto';
-            el.style.cursor = 'pointer';
+            // Visual saja
+            el.style.backgroundColor = '#f9fafb';
         }
     }, [today]);
 
@@ -70,23 +63,21 @@ export function useCalendarEventHandlers({
 
     const eventDidMount = useCallback((info) => {
         const { event, el } = info;
-        const status = event.extendedProps?.status || event.status || 'draft';
 
-        el.classList.remove('fc-event-draggable', 'fc-event-non-draggable');
-        el.style.pointerEvents = '';
-        el.style.cursor = '';
+        // Hanya tambahkan class untuk styling visual (cursor), jangan ubah logic interaksi
+        const status = event.extendedProps?.status || 'draft';
+        const isPast = event.end ? new Date(event.end) < new Date() : new Date(event.start) < new Date();
 
-        const isDraggable = isAdmin && ['draft', 'terjadwal'].includes(status);
+        // Logika sederhana untuk visual cursor
+        // (Logika "Bisa Drag" sesungguhnya ada di CalendarShell -> eventStartEditable)
+        const isDraggable = canEditEvents && !isPast && ['draft', 'terjadwal'].includes(status);
 
         if (isDraggable) {
-            el.classList.add('fc-event-draggable');
             el.style.cursor = 'move';
-            el.style.pointerEvents = 'auto';
         } else {
-            el.classList.add('fc-event-non-draggable');
-            el.style.cursor = 'pointer'; // Tetap pointer agar bisa diklik detail
+            el.style.cursor = 'pointer'; // Tetap pointer agar bisa diklik untuk detail
         }
-    }, [isAdmin]);
+    }, [canEditEvents]);
 
     return {
         handleDateClick,

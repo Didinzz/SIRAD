@@ -230,14 +230,11 @@
             </tr>
         </table>
 
-        {{-- Garis Header (dihapus dari CSS) tidak lagi diperlukan karena ada di border tabel --}}
-        {{-- <div class="header-line"></div> --}}
-
         <div class="nomor-surat">
             <table>
                 <tr>
                     <td class="label">Nomor</td>
-                    <td class="value">: <span style="margin-left: 10px;">170/Set-DPRD/{{ $rapat->id }}</span></td>
+                    <td class="value">: <span style="margin-left: 10px;">{{ $rapat->nomor_surat_anggota }}</span></td>
                     <td style="text-align: right;">Gorontalo,
                         {{ $rapat->created_at->translatedFormat('d F Y') }}</td>
                 </tr>
@@ -322,20 +319,36 @@
                     <td style="width:60%"></td>
                     <td style="width:40%; text-align:center;">
                         Gorontalo, {{ $rapat->created_at->translatedFormat('d F Y') }}<br>
-                        Sekretariat DPRD Kota Gorontalo<br><br><br>
-                        <span class="sign-name">Hi. N.R Monoarfa, SE. MH</span><br>
-                        <span class="sign-nip">NIP. 19800105200312 1 007</span>
+                        @switch($signer_type ?? 'ketua')
+                            @case('wakil_1')
+                                <span>Wakil Ketua I</span><br><br><br>
+                                <span class="sign-name">Rivai Bukusu</span>
+                                <span class="sign-nip">NIP. 19650412198903 1 001</span>
+                            @break
+
+                            @case('wakil_2')
+                                <span>Wakil Ketua II</span><br><br><br>
+                                <span class="sign-name">Lola Junus</span>
+                                <span class="sign-nip">NIP. 19650412198903 1 001</span>
+                            @break
+
+                            @default
+                                <span>Sekretariat DPRD Kota Gorontalo</span><br><br><br>
+                                <span class="sign-name">Hi. N.R Monoarfa, SE. MH</span>
+                                <span class="sign-nip">NIP. 19800105200312 1 007</span>
+                        @endswitch
+
                     </td>
                 </tr>
             </table>
         </div>
 
-        <div class="catatan">
-            <p><strong><u>Catatan :</u></strong></p>
-            <p>
-                Undangan ini adalah untuk {{ $tipePenerima }}.
-            </p>
-        </div>
+        @if (@!empty($rapat->catatan_anggota))
+            <div class="catatan">
+                <p><strong><u>Catatan :</u></strong></p>
+                <p>{!! nl2br(e($rapat->catatan_anggota)) !!}</p>
+            </div>
+        @endif
     </div>
 </body>
 

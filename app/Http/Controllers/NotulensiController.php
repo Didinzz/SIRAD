@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Rapat;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Log;
@@ -39,16 +40,19 @@ class NotulensiController extends Controller
 
             switch ($request->date) {
                 case 'today':
-                    $query->whereDate('end_at', '<=', $now->toDateString())
-                        ->whereDate('end_at', '>=', $now->toDateString());
+                    $query->whereDate('end_at', $now->toDateString());
                     break;
                 case 'week':
-                    $query->whereDate('end_at', '<=', $now->toDateString())
-                        ->whereDate('end_at', '>=', $now->copy()->startOfWeek()->toDateString());
+                    $query->whereBetween('end_at', [
+                        $now->copy()->startOfWeek()->toDateTimeString(),
+                        $now->copy()->endOfWeek()->toDateTimeString()
+                    ]);
                     break;
                 case 'month':
-                    $query->whereDate('end_at', '<=', $now->toDateString())
-                        ->whereDate('end_at', '>=', $now->copy()->startOfMonth()->toDateString());
+                    $query->whereBetween('end_at', [
+                        $now->copy()->startOfMonth()->toDateTimeString(),
+                        $now->copy()->endOfMonth()->toDateTimeString()
+                    ]);
                     break;
             }
         }
@@ -188,8 +192,6 @@ class NotulensiController extends Controller
                 throw new \Exception('move() returned false');
             }
 
-            Log::info('File moved successfully');
-
             // Verifikasi file benar-benar ada
             if (!file_exists($fullFilePath)) {
                 throw new \Exception('File tidak ditemukan setelah upload: ' . $fullFilePath);
@@ -239,15 +241,53 @@ class NotulensiController extends Controller
         }
     }
 
+    public function deleteDocument($id, $field)
+    {
+        $meeting = Rapat::findOrFail($id);
+
+        // 1. Cek Otorisasi (PENTING: Agar orang lain tidak bisa asal hapus)
+        // Sesuaikan dengan logic di uploadDocument
+        if (auth()->user()->role !== 'notulis' || auth()->user()->id !== $meeting->notulis_id) {
+            return back()->with('error', 'Akses ditolak.');
+        }
+
+        // 2. Validasi Field
+        $allowedFields = [
+            'path_notulensi',
+            'path_daftar_hadir',
+            'path_laporan',
+            'path_foto',
+            'path_lampiran_lain'
+        ];
+
+        if (!in_array($field, $allowedFields)) {
+            return back()->with('error', 'Field dokumen tidak valid.');
+        }
+
+        // 3. Proses Hapus
+        if ($meeting->$field) {
+            // Hapus file fisik di storage public
+            if (Storage::disk('public')->exists($meeting->$field)) {
+                Storage::disk('public')->delete($meeting->$field);
+            }
+
+            // Set kolom di database menjadi NULL
+            $meeting->update([$field => null]);
+
+            // Opsional: Jika Anda ingin menghapus log file sampah jika path tidak valid
+            // tapi biasanya update null sudah cukup.
+        }
+
+        return back()->with('success', 'Dokumen berhasil dihapus.');
+    }
+
 
     public function completeMeeting(Rapat $rapat)
     {
-        // Cek otorisasi
         if (auth()->user()->role !== 'notulis' || auth()->user()->id !== $rapat->notulis_id) {
             return back()->with('error', 'Akses ditolak.');
         }
 
-        // Cek dokumen wajib
         if (
             empty($rapat->path_notulensi) || empty($rapat->path_daftar_hadir) ||
             empty($rapat->path_laporan) || empty($rapat->path_foto)
@@ -255,9 +295,17 @@ class NotulensiController extends Controller
             return back()->with('error', 'Lengkapi semua dokumen wajib terlebih dahulu.');
         }
 
-        // Update status ke selesai
         $rapat->update(['status' => 'selesai']);
 
-        return back()->with('success', 'Rapat berhasil diselesaikan!');
+        try {
+            DB::table('notification_logs')
+                ->where('rapat_id', $rapat->id)
+                ->delete();
+
+        } catch (\Exception $e) {
+            Log::warning('Gagal menghapus log notifikasi rapat ID ' . $rapat->id . ': ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Rapat berhasil diselesaikan dan log notifikasi telah dibersihkan!');
     }
 }
